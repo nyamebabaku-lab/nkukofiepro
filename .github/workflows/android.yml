@@ -44,10 +44,18 @@ jobs:
         run: |
           for APP in main farm admin; do
             case $APP in main) DIR=android; OUT=NkukoFiePro ;; farm) DIR=android-farm; OUT=NkukoFiePro-Farm ;; admin) DIR=android-admin; OUT=NkukoFiePro-Admin ;; esac
+            # APK (direct download): updates itself from inside the app.
             VITE_APP=$APP OUT_DIR=build/$APP npx vite build
             APP=$APP npx cap sync android
-            (cd $DIR && chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease)
+            (cd $DIR && chmod +x gradlew && ./gradlew --no-daemon assembleRelease)
             cp $DIR/app/build/outputs/apk/release/app-release.apk $OUT.apk
+            # AAB (Google Play): no self-updater and no install permission — Play policy; Play updates it.
+            VITE_APP=$APP VITE_STORE=play OUT_DIR=build/$APP npx vite build
+            APP=$APP npx cap sync android
+            find $DIR/app/src/main/java -name AppUpdaterPlugin.java -delete
+            find $DIR/app/src/main/java -name MainActivity.java -exec sed -i '/registerPlugin(AppUpdaterPlugin.class);/d' {} \;
+            sed -i '/REQUEST_INSTALL_PACKAGES/d' $DIR/app/src/main/AndroidManifest.xml
+            (cd $DIR && ./gradlew --no-daemon bundleRelease)
             cp $DIR/app/build/outputs/bundle/release/app-release.aab $OUT.aab
           done
 

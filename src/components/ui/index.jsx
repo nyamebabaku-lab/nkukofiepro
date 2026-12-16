@@ -275,7 +275,7 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
   return createPortal(
     <div className="no-print fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-navy-950/50 backdrop-blur-sm" onClick={onClose} />
-      <div className={cx('relative flex max-h-[92vh] w-full animate-scale-in flex-col rounded-t-3xl bg-white shadow-2xl dark:bg-navy-900 sm:rounded-3xl', w)}>
+      <div className={cx('pb-safe relative flex max-h-[92vh] w-full animate-scale-in flex-col rounded-t-3xl bg-white shadow-2xl dark:bg-navy-900 sm:rounded-3xl', w)}>
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4 dark:border-white/5">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
@@ -323,7 +323,7 @@ export function Toaster() {
   const ICONS = { success: [CheckCircle2, 'text-emerald-500'], error: [AlertTriangle, 'text-accent-600'], info: [Info, 'text-brand-600'] };
   return (
     <>
-      <div className="no-print pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 px-4 sm:items-end">
+      <div className="no-print pointer-events-none fixed inset-x-0 top-[calc(1rem+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4 sm:items-end">
         {toasts.map((t) => {
           const [Icon, color] = ICONS[t.type];
           return (

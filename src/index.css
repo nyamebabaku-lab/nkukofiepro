@@ -95,6 +95,20 @@
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* Android 15+ draws the app under the status bar (edge-to-edge): keep content below it,
+   and paint the status-bar strip in the brand green so its light icons stay readable. */
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  background: #1f3d2b;
+  z-index: 1000;
+  pointer-events: none;
+}
 
 .skeleton {
   @apply relative overflow-hidden rounded-xl bg-cream-200 dark:bg-white/5;

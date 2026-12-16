@@ -167,7 +167,7 @@ export default function POS() {
       {sheet && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setSheet(false)} />
-          <div className="absolute inset-x-0 bottom-0 flex h-[88vh] animate-slide-up flex-col overflow-hidden rounded-t-3xl bg-white dark:bg-navy-900">
+          <div className="pb-safe absolute inset-x-0 bottom-0 flex h-[88vh] animate-slide-up flex-col overflow-hidden rounded-t-3xl bg-white dark:bg-navy-900">
             <div className="flex items-center justify-between px-4 pt-3"><p className="font-display text-lg font-semibold">Sale</p><button type="button" onClick={() => setSheet(false)} aria-label="Close"><X className="h-5 w-5" /></button></div>
             {CartPanel}
           </div>

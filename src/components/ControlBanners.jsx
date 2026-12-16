@@ -16,6 +16,18 @@ export function useLicence() {
   return { ...licenceState(business, settings), business, settings };
 }
 
+/** Customer app: the farm's licence has ended, so it is not taking orders (customers are not told why). */
+export function useOrdersPaused() {
+  useEffect(() => startControl(), []);
+  const lic = useLicence();
+  return LIVE && lic.state === 'locked';
+}
+
+export function OrdersPausedNotice({ className = '' }) {
+  if (!useOrdersPaused()) return null;
+  return <p className={`rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/20 ${className}`}>This farm is not taking orders right now. Please check again later.</p>;
+}
+
 export default function ControlBanners({ role }) {
   const lic = useLicence();
   const { settings, progress, updateError } = useControl();
@@ -82,7 +94,7 @@ export function UpdateRequired() {
   const up = updateState(settings);
   if (up.state !== 'required') return null;
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-cream-50 p-8 text-center dark:bg-navy-950">
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-cream-50 px-8 pt-safe pb-safe text-center dark:bg-navy-950">
       <Download className="h-14 w-14 text-brand-700 dark:text-gold-400" />
       <h1 className="mt-4 font-display text-2xl font-semibold">Update required</h1>
       <p className="mt-2 max-w-sm text-slate-600 dark:text-slate-300">{up.notes || 'This version of Nkukɔ Fie Pro is no longer supported. Install the new version to continue — your records are kept.'}</p>

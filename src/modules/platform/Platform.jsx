@@ -278,7 +278,7 @@ export default function Platform() {
 
   return (
     <div className="min-h-screen bg-cream-100 dark:bg-navy-950">
-      <header className="sticky top-0 z-20 border-b border-white/5 bg-brand-900 text-white">
+      <header className="pt-safe sticky top-0 z-20 border-b border-white/5 bg-brand-900 text-white">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6">
           <Logo dark />
           <Badge tone="gold" className="ml-1">Super admin</Badge>

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KeyRound, CheckCircle2, Loader2, Receipt, Infinity as InfinityIcon } from 'lucide-react';
 import { PageHeader, Card, CardHeader, Button, Badge, DataTable, toast } from '../../components/ui';
+import LegalLinks from '../../components/LegalLinks';
 import { useLicence } from '../../components/ControlBanners';
 import { PLANS, priceOf } from '../../lib/control';
 import { callFn } from '../../lib/edge';
@@ -59,6 +60,7 @@ export default function Licence() {
             {lic.state === 'grace' && <p className="rounded-xl bg-red-50 p-3 text-red-800 dark:bg-red-500/10 dark:text-red-200">Your licence has ended. Everything still works for <b>{lic.left} more day{lic.left === 1 ? '' : 's'}</b>.</p>}
             <p>Paying early adds the new time to the end of your current licence — you never lose days.</p>
             <p>Questions or paying in cash? Contact the Nkukɔ Fie Pro team; they can record your payment.</p>
+            <LegalLinks prefix="See the " />
           </div>
         </Card>
         <div className="grid gap-4 sm:grid-cols-3">

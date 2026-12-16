@@ -1,3 +1,4 @@
+import { OrdersPausedNotice, useOrdersPaused } from '../../components/ControlBanners';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, Trash2, ShoppingBasket, CalendarDays, Wallet, AlertTriangle, CheckCircle2, LogIn, Banknote, Smartphone } from 'lucide-react';
@@ -39,8 +40,10 @@ export default function Cart() {
       toast.error('Could not book', e.message);
     }
   };
+  const paused = useOrdersPaused();
   const checkout = () => {
     if (!customer) return navigate('/login', { state: { customer: true, from: '/cart' } });
+    if (paused) return toast.error('Not taking orders', 'This farm is not taking orders right now. Please check again later.');
     if (problems.length) return toast.error('Please fix your basket', problems[0]);
     if (!check?.ok) return toast.error(check?.reason || 'Choose a pick-up date');
     if (plan === 'cash') return place(null);
@@ -145,7 +148,8 @@ export default function Cart() {
               <div className="flex justify-between font-semibold text-brand-700 dark:text-gold-400"><span>Pay now</span><span>{money(plan === 'deposit' ? deposit : plan === 'full' ? total : 0)}</span></div>
               <div className="flex justify-between text-slate-500"><span>Pay at pick-up</span><span>{money(plan === 'deposit' ? total - deposit : plan === 'full' ? 0 : total)}</span></div>
             </div>
-            <Button size="lg" className="mt-5 w-full" icon={customer ? undefined : LogIn} onClick={checkout}>{!customer ? 'Sign in to book' : plan === 'cash' ? 'Book order' : `Pay ${money(plan === 'deposit' ? deposit : total)} & book`}</Button>
+            <OrdersPausedNotice className="mt-4" />
+            <Button size="lg" className="mt-5 w-full" disabled={paused} icon={customer ? undefined : LogIn} onClick={checkout}>{!customer ? 'Sign in to book' : plan === 'cash' ? 'Book order' : `Pay ${money(plan === 'deposit' ? deposit : total)} & book`}</Button>
             {!customer && <p className="mt-2 text-center text-xs text-slate-500">New here? <Link to="/signup" className="font-semibold text-brand-700 dark:text-gold-400">Create an account</Link> — your basket is kept.</p>}
           </Card>
         </div>

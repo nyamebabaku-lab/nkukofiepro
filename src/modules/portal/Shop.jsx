@@ -1,3 +1,4 @@
+import { OrdersPausedNotice } from '../../components/ControlBanners';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Minus, ShoppingBasket, MapPin, Check } from 'lucide-react';
@@ -90,6 +91,7 @@ export default function Shop() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <h1 className="font-display text-4xl font-semibold text-brand-900 dark:text-white">Shop</h1>
       <p className="mt-1 text-slate-500">Book now, pay a {db.settings.depositPct}% deposit, collect on your chosen day.</p>
+      <OrdersPausedNotice className="mt-4" />
       <div className="sticky top-16 z-20 -mx-4 mt-6 space-y-3 bg-cream-100/90 px-4 py-3 backdrop-blur dark:bg-navy-950/90 sm:-mx-6 sm:px-6">
         <FarmPicker />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -103,7 +105,7 @@ export default function Shop() {
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{list.map((p) => <ProductCard key={p.id} p={p} onOpen={setOpen} />)}</div>
       {count > 0 && (
-        <Link to="/cart" className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-brand-800 px-5 py-4 text-white shadow-lift">
+        <Link to="/cart" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-brand-800 px-5 py-4 text-white shadow-lift">
           <span className="flex items-center gap-2 font-semibold"><ShoppingBasket className="h-5 w-5" /> {count} in basket</span>
           <span className="font-bold">Checkout →</span>
         </Link>

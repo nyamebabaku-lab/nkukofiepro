@@ -15,7 +15,7 @@ const META = {
   demo: { name: `${NAME} — Demo`, short: 'NF Demo', desc: 'Try Nkukɔ Fie Pro with a sample farm', out: 'dist/demo' },
 }[APP];
 // Paths of the other apps that live inside the main app's folder.
-const OTHERS = ['admin', 'farm', 'demo', 'get', 'get-farm', 'get-admin', 'paid', 'watch'];
+const OTHERS = ['admin', 'farm', 'demo', 'get', 'get-farm', 'get-admin', 'paid', 'watch', 'privacy', 'terms', 'delete-account', 'legal'];
 
 function loadDotEnv() {
   try {
@@ -65,8 +65,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,mp4,webm}'],
         // The main app's folder also holds the admin and demo apps; never cache or answer for them.
         // Never cache or answer for the other apps or the /get download pages.
-        globIgnores: APP === 'main' ? OTHERS.map((d) => `${d}/**`) : ['get/**', 'get-farm/**', 'get-admin/**', 'paid/**', 'watch/**'],
-        navigateFallbackDenylist: APP === 'main' ? OTHERS.map((d) => new RegExp(`/${d}/`)) : [/\/get(-farm|-admin)?\//, /\/paid\//, /\/watch\//],
+        globIgnores: APP === 'main' ? OTHERS.map((d) => `${d}/**`) : ['get/**', 'get-farm/**', 'get-admin/**', 'paid/**', 'watch/**', 'privacy/**', 'terms/**', 'delete-account/**', 'legal/**'],
+        navigateFallbackDenylist: APP === 'main' ? OTHERS.map((d) => new RegExp(`/${d}/`)) : [/\/get(-farm|-admin)?\//, /\/paid\//, /\/watch\//, /\/(privacy|terms|delete-account|legal)\//],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',

@@ -236,7 +236,7 @@ export default function AppShell() {
 
   return (
     <div className="min-h-screen bg-cream-100 dark:bg-navy-950">
-      <aside className={cx('no-print fixed inset-y-0 left-0 z-30 hidden flex-col bg-brand-900 transition-all dark:bg-navy-900 lg:flex', sidebarCollapsed ? 'w-20' : 'w-72')}>
+      <aside className={cx('no-print pt-safe fixed inset-y-0 left-0 z-30 hidden flex-col bg-brand-900 transition-all dark:bg-navy-900 lg:flex', sidebarCollapsed ? 'w-20' : 'w-72')}>
         <Link to="/app" className={cx('flex h-20 items-center px-5', sidebarCollapsed && 'justify-center px-0')}>
           <Logo compact={sidebarCollapsed} dark farm />
         </Link>
@@ -250,7 +250,7 @@ export default function AppShell() {
       {mobileOpen && (
         <div className="no-print fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex h-full w-[86%] max-w-xs animate-slide-in flex-col bg-brand-900 dark:bg-navy-900">
+          <aside className="pt-safe pb-safe relative flex h-full w-[86%] max-w-xs animate-slide-in flex-col bg-brand-900 dark:bg-navy-900">
             <div className="flex h-20 items-center justify-between px-5">
               <Logo dark farm />
               <button type="button" onClick={() => setMobileOpen(false)} className="rounded-xl p-2 text-brand-100 hover:bg-white/10" aria-label="Close menu"><X className="h-5 w-5" /></button>
@@ -262,7 +262,7 @@ export default function AppShell() {
       )}
 
       <div className={cx('transition-all print-pl-0', sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72')}>
-        <header className="no-print sticky top-0 z-20 border-b border-cream-200 bg-cream-100/85 backdrop-blur-xl dark:border-white/5 dark:bg-navy-950/85">
+        <header className="no-print pt-safe sticky top-0 z-20 border-b border-cream-200 bg-cream-100/85 backdrop-blur-xl dark:border-white/5 dark:bg-navy-950/85">
           <div className="flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8">
             <button type="button" onClick={() => setMobileOpen(true)} className="rounded-xl p-2 text-slate-600 hover:bg-cream-200 dark:text-slate-300 dark:hover:bg-white/10 lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></button>
             <p className="truncate font-display text-lg font-semibold text-brand-900 dark:text-white lg:hidden">{title}</p>

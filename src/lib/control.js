@@ -10,6 +10,10 @@ import { isNative } from '../data/native';
 import { MODE, LIVE } from '../config';
 
 export const VERSION = Number(import.meta.env.VITE_VERSION_CODE) || 0;
+// 'play' builds (Google Play .aab) never download APKs: Play's own update is used instead (store policy).
+export const STORE = import.meta.env.VITE_STORE || 'direct';
+const PKG = { main: 'com.nkukofie.app', farm: 'com.nkukofie.farm', admin: 'com.nkukofie.admin' }[MODE];
+export const PLAY_URL = `https://play.google.com/store/apps/details?id=${PKG}`;
 const APK = { main: 'NkukoFiePro.apk', farm: 'NkukoFiePro-Farm.apk', admin: 'NkukoFiePro-Admin.apk' }[MODE];
 export const apkUrl = (code) => `https://github.com/nyamebabaku-lab/nkukofiepro/releases/download/android-v2.0.${code}/${APK}`;
 const Updater = registerPlugin('AppUpdater');
@@ -68,7 +72,7 @@ async function autoUpdate(s) {
   } catch {
     /* private storage */
   }
-  if (seen) return;
+  if (seen || STORE === 'play') return;
   try {
     const LN = (await import('@capacitor/local-notifications')).LocalNotifications;
     if ((await LN.checkPermissions()).display === 'granted')
@@ -83,6 +87,10 @@ async function autoUpdate(s) {
 export async function installUpdate(code) {
   if (!isNative()) {
     window.location.reload();
+    return;
+  }
+  if (STORE === 'play') {
+    window.open(PLAY_URL, '_blank');
     return;
   }
   const { allowed } = await Updater.canInstall();

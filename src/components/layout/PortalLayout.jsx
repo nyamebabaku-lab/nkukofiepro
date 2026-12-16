@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LegalLinks from '../LegalLinks';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ShoppingBasket, User, LogOut, Moon, Sun, LayoutDashboard, Menu, X, Phone, MapPin, Bell } from 'lucide-react';
 import { useCart, useDB, useSession } from '../../data/store';
@@ -39,7 +40,7 @@ export default function PortalLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-cream-100 dark:bg-navy-950">
-      <header className="sticky top-0 z-30 border-b border-cream-200 bg-cream-100/85 backdrop-blur-xl dark:border-white/5 dark:bg-navy-950/85">
+      <header className="pt-safe sticky top-0 z-30 border-b border-cream-200 bg-cream-100/85 backdrop-blur-xl dark:border-white/5 dark:bg-navy-950/85">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Link to="/"><Logo farm /></Link>
           <nav className="ml-6 hidden items-center gap-1 md:flex">
@@ -89,6 +90,7 @@ export default function PortalLayout() {
             <p className="flex items-center gap-2 text-brand-100/70"><Phone className="h-4 w-4" /> {db.settings.phone}</p>
             <p className="text-brand-100/70">Pick-ups {db.settings.pickupHours}, Mon–Sat</p>
             <p className="text-xs"><Link to="/credits" className="text-brand-100/60 hover:underline">Photo credits</Link></p>
+            <LegalLinks className="text-brand-100/60" />
             {!isNative() && <p className="pt-2 text-xs font-semibold"><a href={APK_URL} className="text-gold-400 hover:underline">Download Android app ↓</a></p>}
           </div>
         </div>

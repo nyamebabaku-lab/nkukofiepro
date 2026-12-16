@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, CheckCircle2, ShieldCheck, Building2, UserPlus, LogIn, Loader2, KeyRound } from 'lucide-react';
 import { Button, Field, Input, Segmented, Select, toast, cx } from '../../components/ui';
 import Logo from '../../components/layout/Logo';
+import LegalLinks from '../../components/LegalLinks';
 import HeroPhoto from '../../components/HeroPhoto';
 import { signIn, signUpMember, signUpBuyer, registerBusiness, businessByCode, superAdminExists, claimSuperAdmin, requestReset, MEMBER_ROLES } from '../../lib/accounts';
 import { BUYER_TYPES } from '../../lib/market';
@@ -273,6 +274,7 @@ export default function LiveLogin() {
             <>
               {tabs.length > 0 && <Segmented className="mt-6 w-full [&>button]:flex-1" options={tabs} value={tab} onChange={setTab} />}
               <div className={cx('mt-6')}>{tab === 'in' ? <SignInForm /> : tab === 'biz' ? <BusinessForm /> : tab === 'market' ? <MarketForm /> : <JoinForm />}</div>
+              <LegalLinks className="mt-6 text-center text-slate-500" prefix={tab === 'in' ? '' : 'By creating an account you agree to the '} />
             </>
           )}
         </div>
