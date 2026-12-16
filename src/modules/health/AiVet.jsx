@@ -1,6 +1,7 @@
 // AI vet: photos + a description in English or Twi + the flock's own records → likely causes and what to do now.
 // Live apps call the ai-vet Edge Function (free AI services: Gemini, then Groq); the demo shows a worked example.
 import { useMemo, useState } from 'react';
+import RecordActions from '../../components/RecordActions';
 import { Camera, Stethoscope, Loader2, X, AlertTriangle, ShieldCheck, Phone, ListChecks, Pill, HelpCircle, Sparkles } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useInScope, useCurrentUser } from '../../data/selectors';
@@ -168,10 +169,10 @@ export default function AiVet() {
             <CardHeader title="Earlier questions" subtitle="Shared with your farm team" />
             <div className="divide-y divide-cream-200 px-5 pb-3 dark:divide-white/5">
               {cases.slice(0, 15).map((c) => (
-                <button key={c.id} type="button" onClick={() => setOpen(c)} className="flex w-full items-center gap-3 py-3 text-left text-sm">
+                <div key={c.id} className="flex items-center gap-1"><button type="button" onClick={() => setOpen(c)} className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left text-sm">
                   <Badge tone={URGENCY[c.urgency]?.[1] || 'slate'}>{URGENCY[c.urgency]?.[0] || '—'}</Badge>
                   <span className="min-w-0 flex-1"><b>{c.top || 'Assessment'}</b>{c.flockCode ? ` · ${c.flockCode}` : ''}<span className="block truncate text-xs text-slate-500">{c.text || `${c.photos} photo${c.photos === 1 ? '' : 's'}`} · {c.byName || ''} · {fmtDateTime(c.at)}</span></span>
-                </button>
+                </button><RecordActions col="vetCases" rec={c} canEdit={false} /></div>
               ))}
             </div>
           </Card>

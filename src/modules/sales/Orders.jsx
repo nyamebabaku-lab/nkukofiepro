@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { actionsColumn } from '../../components/RecordActions';
 import { useNavigate } from 'react-router-dom';
 import { Store, ShoppingBag, Globe, Download } from 'lucide-react';
 import { useDB } from '../../data/store';
@@ -54,6 +55,7 @@ export default function Orders() {
           { key: 'pay', label: 'Payment', sort: (o) => orderMoney(db, o).balance, render: (o) => { const m = orderMoney(db, o); return o.status === 'cancelled' ? '—' : <div><Badge tone={PAY_STATE[m.state].tone}>{PAY_STATE[m.state].label}</Badge>{m.balance > 0 && <p className="mt-0.5 text-xs text-slate-500">{money(m.balance)} due</p>}</div>; } },
           { key: 'status', label: 'Status', render: (o) => <Badge tone={ORDER_STATUS[o.status].tone} dot>{ORDER_STATUS[o.status].label}</Badge> },
           { key: 'channel', label: '', nosort: true, render: (o) => (o.channel === 'portal' ? <Globe className="h-4 w-4 text-slate-400" aria-label="Online" /> : null), hideOnMobile: true },
+          actionsColumn('orders'),
         ]}
       />
     </div>

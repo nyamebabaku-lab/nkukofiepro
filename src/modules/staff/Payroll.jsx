@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import RecordActions from '../../components/RecordActions';
 import { format, parseISO, addMonths } from 'date-fns';
 import { Banknote, Send, HandCoins, Plus, FileText, Printer, Loader2 } from 'lucide-react';
 import { useDB } from '../../data/store';
@@ -83,7 +84,7 @@ export default function Payroll() {
             {db.advances.slice().reverse().map((a) => (
               <div key={a.id} className="flex items-center justify-between rounded-xl bg-cream-100 px-3 py-2.5 text-sm dark:bg-white/5">
                 <div><p className="font-semibold">{db.users.find((u) => u.id === a.userId)?.name}</p><p className="text-xs text-slate-500">{fmtDate(a.date)} · {a.note}</p></div>
-                <div className="text-right"><p className="font-bold">{money(a.amount)}</p><Badge tone={a.settled ? 'green' : 'amber'}>{a.settled ? 'Deducted' : 'Open'}</Badge></div>
+                <div className="flex items-center gap-1"><div className="text-right"><p className="font-bold">{money(a.amount)}</p><Badge tone={a.settled ? 'green' : 'amber'}>{a.settled ? 'Deducted' : 'Open'}</Badge></div>{!a.settled && <RecordActions col="advances" rec={a} />}</div>
               </div>
             ))}
           </div>

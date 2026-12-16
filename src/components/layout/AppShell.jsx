@@ -195,6 +195,12 @@ export default function AppShell() {
   const loc = useLocation();
   const navigate = useNavigate();
 
+  // Items deleted more than 30 days ago leave the Recycle bin for good (online only owners and managers may do that).
+  useEffect(() => {
+    if (!user || (LIVE && user.role === 'worker')) return;
+    const old = (useDB.getState().trash || []).filter((t) => Date.now() - new Date(t.at).getTime() > 30 * 86400000).map((t) => t.key);
+    if (old.length) useDB.getState().purge(old);
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setMobileOpen(false);
     setMenuOpen(false);

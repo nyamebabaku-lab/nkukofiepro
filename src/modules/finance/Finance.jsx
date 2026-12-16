@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { actionsColumn } from '../../components/RecordActions';
 import { Plus, TrendingUp, TrendingDown, Scale, Download, Receipt } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useFarmScope, useInScope, useMyFarms } from '../../data/selectors';
@@ -101,6 +102,7 @@ export default function Finance() {
             { key: 'farm', label: 'Farm', render: (e) => db.farms.find((f) => f.id === e.farmId)?.short || 'Shared', hideOnMobile: true },
             { key: 'paidFrom', label: 'Paid from', render: (e) => ({ wallet: 'Wallet', cash: 'Cash', bank: 'Bank' }[e.paidFrom] || e.paidFrom), hideOnMobile: true },
             { key: 'amount', label: 'Amount', render: (e) => <b>{money(e.amount)}</b> },
+            actionsColumn('expenses'),
           ]}
         />
       )}

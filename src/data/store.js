@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { buildSeed, buildEmpty } from './seed';
 import { LIVE, storeKey } from '../config';
 import { uid, nowISO } from '../lib/format';
+import { describe, linkedRecords } from '../lib/editable';
 
 export const DB_KEY = storeKey('nkukofie-db');
 export const DB_VERSION = 1;
@@ -53,7 +54,64 @@ export const useDB = create(
       },
       update: (col, id, patch) =>
         set((s) => ({ [col]: s[col].map((r) => (r.id === id ? { ...r, ...(typeof patch === 'function' ? patch(r) : patch) } : r)) })),
-      remove: (col, id) => set((s) => ({ [col]: s[col].filter((r) => r.id !== id) })),
+      /** Delete = move to the Recycle bin (restorable for 30 days) with its linked records, and note it in the history. */
+      remove: (col, id) =>
+        set((s) => {
+          const rec = (s[col] || []).find((r) => r.id === id);
+          if (!rec) return {};
+          const at = nowISO();
+          const by = sessionUser() || null;
+          const group = `${col}|${id}`;
+          const all = [{ col, id, rec }, ...linkedRecords(col, id, s)];
+          const entries = all.map((x, i) => ({ key: `${x.col}|${x.id}`, col: x.col, id: x.id, rec: x.rec, at, by, group, root: i === 0 }));
+          const keys = new Set(entries.map((e) => e.key));
+          const out = { trash: [...entries, ...(s.trash || []).filter((t) => !keys.has(t.key))] };
+          for (const c of new Set(all.map((x) => x.col))) {
+            const ids = new Set(all.filter((x) => x.col === c).map((x) => x.id));
+            out[c] = s[c].filter((r) => !ids.has(r.id));
+          }
+          const more = all.length > 1 ? ` (+${all.length - 1} linked record${all.length > 2 ? 's' : ''})` : '';
+          out.audit = [{ id: uid('aud'), at, userId: by, action: 'Deleted', detail: describe(col, rec, s) + more, col, recId: id, before: rec }, ...s.audit].slice(0, 500);
+          return out;
+        }),
+      /** Puts a deleted record (and the records deleted with it) back where they were. */
+      restore: (key) =>
+        set((s) => {
+          const t = (s.trash || []).find((x) => x.key === key);
+          if (!t) return {};
+          const group = t.group || t.key;
+          const back = s.trash.filter((x) => (x.group || x.key) === group);
+          const out = { trash: s.trash.filter((x) => (x.group || x.key) !== group) };
+          for (const c of new Set(back.map((x) => x.col))) {
+            const recs = back.filter((x) => x.col === c);
+            const ids = new Set(recs.map((x) => x.id));
+            out[c] = [...(s[c] || []).filter((r) => !ids.has(r.id)), ...recs.map((x) => x.rec)];
+          }
+          const root = back.find((x) => x.root) || t;
+          out.audit = [{ id: uid('aud'), at: nowISO(), userId: sessionUser() || null, action: 'Restored', detail: describe(root.col, root.rec, s) + (back.length > 1 ? ` (+${back.length - 1} linked)` : ''), col: root.col, recId: root.id }, ...s.audit].slice(0, 500);
+          return out;
+        }),
+      /** Removes from the Recycle bin for good. */
+      purge: (keys) =>
+        set((s) => {
+          const groups = new Set((s.trash || []).filter((x) => keys.includes(x.key)).map((x) => x.group || x.key));
+          return { trash: (s.trash || []).filter((x) => !groups.has(x.group || x.key)) };
+        }),
+      /** An edit made by a person (not the app's own bookkeeping): saved with the old values in the history. */
+      editRecord: (col, id, patch) =>
+        set((s) => {
+          const rec = (s[col] || []).find((r) => r.id === id);
+          if (!rec) return {};
+          const next = { ...rec, ...patch, editedAt: nowISO(), editedBy: sessionUser() || null };
+          const changed = Object.keys(patch).filter((k) => JSON.stringify(rec[k]) !== JSON.stringify(patch[k]));
+          if (!changed.length) return {};
+          const before = Object.fromEntries(changed.map((k) => [k, rec[k] ?? null]));
+          const after = Object.fromEntries(changed.map((k) => [k, patch[k] ?? null]));
+          return {
+            [col]: s[col].map((r) => (r.id === id ? next : r)),
+            audit: [{ id: uid('aud'), at: next.editedAt, userId: next.editedBy, action: 'Edited', detail: describe(col, next, s), col, recId: id, before, after }, ...s.audit].slice(0, 500),
+          };
+        }),
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
       /** Appends to the audit trail (newest first, capped so storage stays small). */

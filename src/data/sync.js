@@ -59,6 +59,7 @@ export async function startSync(bid, { role, readOnly = false } = {}) {
   const state = {};
   rows.forEach((r) => {
     if (r.col === 'settings') state.settings = { ...useDB.getState().settings, ...r.data };
+    else if (r.data?._deleted) (state.trash ||= []).push(trashEntry(r.col, r.data));
     else (state[r.col] ||= []).push(r.data);
     if (!ctx.lastSync || r.updated_at > ctx.lastSync) ctx.lastSync = r.updated_at;
   });
@@ -108,10 +109,22 @@ function onLocalChange(s, prev) {
     if (!NO_DELETE.has(col))
       for (const id of before.keys())
         if (!after.has(id)) {
-          queue('delete', col, id);
+          // Deleted by a person → kept online marked as deleted (Recycle bin); otherwise removed for good.
+          const t = (s.trash || []).find((x) => x.key === `${col}|${id}`);
+          if (t) queue('upsert', col, id, { ...t.rec, _deleted: { at: t.at, by: t.by, group: t.group || t.key, root: !!t.root } });
+          else queue('delete', col, id);
           touched = true;
         }
     if (STOCK_INPUTS.includes(col) && ctx.role !== 'customer') scheduleShopStock();
+  }
+  if (s.trash !== prev.trash) {
+    // Emptied from the bin (not restored) → delete online for good.
+    const keep = new Set((s.trash || []).map((t) => t.key));
+    for (const t of prev.trash || [])
+      if (!keep.has(t.key) && !(s[t.col] || []).some((r) => r.id === t.id)) {
+        queue('delete', t.col, t.id);
+        touched = true;
+      }
   }
   if (s.settings !== prev.settings) {
     queue('upsert', 'settings', 'main', s.settings);
@@ -158,6 +171,13 @@ async function flush() {
   }
 }
 
+/** A record marked deleted online, as a Recycle bin entry. */
+function trashEntry(col, data) {
+  const { _deleted: d, ...rec } = data;
+  const key = `${col}|${rec.id}`;
+  return { key, col, id: rec.id, rec, at: d.at, by: d.by || null, group: d.group || key, root: d.root !== false };
+}
+
 const isDenied = (e) => e && (e.code === '42501' || /row-level security|permission denied/i.test(e.message || ''));
 
 function onRemote(payload) {
@@ -170,9 +190,13 @@ function onRemote(payload) {
     useDB.setState((s) => {
       if (row.col === 'settings') return payload.eventType === 'DELETE' ? {} : { settings: { ...s.settings, ...row.data } };
       const list = s[row.col] || [];
-      if (payload.eventType === 'DELETE') return { [row.col]: list.filter((r) => String(r.id) !== String(row.id)) };
+      const key = `${row.col}|${row.id}`;
+      const trash = (s.trash || []).filter((t) => t.key !== key);
+      const without = list.filter((r) => String(r.id) !== String(row.id));
+      if (payload.eventType === 'DELETE') return { [row.col]: without, trash };
+      if (row.data?._deleted) return { [row.col]: without, trash: [trashEntry(row.col, row.data), ...trash] };
       const i = list.findIndex((r) => String(r.id) === String(row.id));
-      return { [row.col]: i === -1 ? [...list, row.data] : list.map((r, j) => (j === i ? row.data : r)) };
+      return { [row.col]: i === -1 ? [...list, row.data] : list.map((r, j) => (j === i ? row.data : r)), trash };
     });
   });
 }

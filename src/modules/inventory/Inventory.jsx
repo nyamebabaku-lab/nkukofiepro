@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { actionsColumn } from '../../components/RecordActions';
 import { PackagePlus, ArrowLeftRight, MinusCircle, Plus, Package, AlertTriangle, Coins, Truck } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useCurrentUser, useFarmScope, useInScope, useMyFarms } from '../../data/selectors';
@@ -165,6 +166,7 @@ export default function Inventory() {
             { key: 'cost', label: 'Unit cost', render: (r) => money(r.cost), hideOnMobile: true },
             { key: 'expiry', label: 'Expiry', render: (r) => (r.expiry ? <Badge tone={r.expiry < today() ? 'red' : r.expiry <= dayKey(30) ? 'amber' : 'slate'}>{fmtDate(r.expiry)}</Badge> : '—'), hideOnMobile: true },
             { key: 'status', label: 'Status', sort: (r) => (r.low ? 0 : 1), render: (r) => <Badge tone={r.low ? 'red' : 'green'} dot>{r.low ? 'Reorder' : 'OK'}</Badge> },
+            actionsColumn('items'),
           ]}
         />
       )}
@@ -181,6 +183,7 @@ export default function Inventory() {
             { key: 'qty', label: 'Qty', render: (m) => <b className={m.qty < 0 ? 'text-accent-600' : 'text-emerald-600'}>{m.qty > 0 ? '+' : ''}{num(m.qty)} {item(m.itemId)?.unit}</b> },
             { key: 'cost', label: 'Cost', render: (m) => (m.cost ? money(m.cost) : '—'), hideOnMobile: true },
             { key: 'ref', label: 'Ref / note', render: (m) => [m.ref, m.note, db.suppliers.find((s) => s.id === m.supplierId)?.name].filter(Boolean).join(' · '), hideOnMobile: true },
+            actionsColumn('stockMoves'),
           ]}
         />
       )}
@@ -194,6 +197,7 @@ export default function Inventory() {
             { key: 'phone', label: 'Phone', render: (s) => <a href={`tel:${s.phone}`} className="text-brand-700 dark:text-gold-400">{s.phone}</a> },
             { key: 'location', label: 'Location', hideOnMobile: true },
             { key: 'spend', label: 'Bought (60 days)', sort: (s) => sum(db.stockMoves.filter((m) => m.supplierId === s.id), (m) => m.cost || 0), render: (s) => money(sum(db.stockMoves.filter((m) => m.supplierId === s.id && m.date >= dayKey(-60)), (m) => m.cost || 0)) },
+            actionsColumn('suppliers'),
           ]}
         />
       )}

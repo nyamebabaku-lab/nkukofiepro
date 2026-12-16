@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import RecordActions from '../../components/RecordActions';
 import { Plus, Pencil, PackagePlus, Eye, EyeOff, ImagePlus, Trash2 } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useFarmScope, useMyFarms } from '../../data/selectors';
@@ -89,7 +90,7 @@ export default function Products() {
   const save = (v) => {
     const s = useDB.getState();
     const data = { ...v, price: +v.price, wholesalePrice: v.wholesalePrice ? +v.wholesalePrice : null, wholesaleMin: v.wholesaleMin ? +v.wholesaleMin : null, eggsPer: v.eggsPer ? +v.eggsPer : 30, farmIds: v.farmIds?.length ? v.farmIds : farms.map((f) => f.id) };
-    if (v.id) s.update('products', v.id, data);
+    if (v.id) s.editRecord('products', v.id, data);
     else s.add('products', { ...data, active: true });
     if (v.id && v.price !== db.products.find((p) => p.id === v.id)?.price) s.log('Price changed', `${v.name} → ${money(v.price)}`);
     toast.success(v.id ? 'Product updated' : 'Product added');
@@ -128,7 +129,8 @@ export default function Products() {
                 <div className="mt-auto flex gap-1 pt-3">
                   <Button size="sm" variant="secondary" icon={Pencil} onClick={() => setEdit(p)}>Edit</Button>
                   {p.stockMode === 'manual' && <Button size="sm" variant="soft" icon={PackagePlus} onClick={() => { setStockFor(p); setStock({ farmId: scope === 'all' ? p.farmIds[0] : scope, qty: '' }); }}>Stock</Button>}
-                  <IconButton className="ml-auto" icon={p.onPortal ? Eye : EyeOff} label={p.onPortal ? 'Hide from shop' : 'Show in shop'} onClick={() => db.update('products', p.id, { onPortal: !p.onPortal })} />
+                  <RecordActions col="products" rec={p} canEdit={false} className="ml-auto" />
+                  <IconButton icon={p.onPortal ? Eye : EyeOff} label={p.onPortal ? 'Hide from shop' : 'Show in shop'} onClick={() => db.update('products', p.id, { onPortal: !p.onPortal })} />
                 </div>
               </div>
             </Card>

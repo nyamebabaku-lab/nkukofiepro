@@ -50,7 +50,7 @@ export const defaultSettings = () => ({
 
 /** An empty business: no farms, flocks or people yet. */
 export function buildEmpty() {
-  return { ...Object.fromEntries(COLLECTIONS.map((c) => [c, []])), settings: defaultSettings(), vaccineTemplates: DEFAULT_TEMPLATES };
+  return { ...Object.fromEntries(COLLECTIONS.map((c) => [c, []])), trash: [], settings: defaultSettings(), vaccineTemplates: DEFAULT_TEMPLATES };
 }
 
 export function buildSeed() {

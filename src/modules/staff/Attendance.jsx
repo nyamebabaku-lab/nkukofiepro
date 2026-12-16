@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import RecordActions, { EditRecordModal } from '../../components/RecordActions';
 import { Clock, UserCheck, UserX, Timer } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useCurrentUser, useInScope, useMyFarms } from '../../data/selectors';
-import { PageHeader, Card, CardHeader, StatCard, Avatar, Badge, Button, Input, toast, cx } from '../../components/ui';
+import { PageHeader, Card, CardHeader, StatCard, Avatar, Badge, Button, Input, Modal, toast, cx } from '../../components/ui';
 import { todayAttendance, clock, hoursWorked } from '../../lib/tasks';
 import { lastDays, today, fmtDate, num, sum, downloadCSV } from '../../lib/format';
 
@@ -12,6 +13,7 @@ export default function Attendance() {
   const farms = useMyFarms();
   const inScope = useInScope();
   const [code, setCode] = useState('');
+  const [att, setAtt] = useState(null);
   const days = lastDays(14);
   const t = today();
   const people = user.role === 'worker' ? [user] : db.users.filter((u) => u.role !== 'owner' && u.farmIds.some((f) => inScope(f)));
@@ -65,16 +67,34 @@ export default function Attendance() {
                   {days.map((d) => {
                     const a = rec(u.id, d);
                     const sunday = new Date(d).getDay() === 0;
-                    return <td key={d} className="px-0.5 py-1 text-center"><span className={cx('inline-block w-11 rounded-md py-1 font-semibold', a ? (a.in > '07:30' ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300') : sunday ? 'bg-cream-100 text-slate-400 dark:bg-white/5' : d === t ? 'text-slate-300' : 'bg-accent-50 text-accent-600 dark:bg-accent-500/10')}>{a ? a.in : sunday ? 'off' : d === t ? '·' : '✕'}</span></td>;
+                    return <td key={d} className="px-0.5 py-1 text-center"><span role={a ? 'button' : undefined} tabIndex={a ? 0 : undefined} onClick={a ? () => setAtt(a) : undefined} className={cx('inline-block w-11 rounded-md py-1 font-semibold', a && 'cursor-pointer hover:ring-2 hover:ring-brand-400', a ? (a.in > '07:30' ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300') : sunday ? 'bg-cream-100 text-slate-400 dark:bg-white/5' : d === t ? 'text-slate-300' : 'bg-accent-50 text-accent-600 dark:bg-accent-500/10')}>{a ? a.in : sunday ? 'off' : d === t ? '·' : '✕'}</span></td>;
                   })}
                   <td className="pl-2 text-center font-bold">{days.filter((d) => rec(u.id, d)).length}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="mt-3 flex gap-3 text-[11px] text-slate-500"><Badge tone="green">On time</Badge><Badge tone="amber">After 7:30</Badge><Badge tone="red">Absent</Badge></div>
+          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-500"><Badge tone="green">On time</Badge><Badge tone="amber">After 7:30</Badge><Badge tone="red">Absent</Badge><span>Tap a time to correct or delete it.</span></div>
         </div>
       </Card>
+      {att && <AttendanceEdit a={att} onClose={() => setAtt(null)} />}
     </div>
+  );
+}
+
+/** Tap on a day: correct the times or delete the record. */
+function AttendanceEdit({ a, onClose }) {
+  const db = useDB();
+  const [editing, setEditing] = useState(false);
+  const live = db.attendance.find((x) => x.id === a.id);
+  if (!live) return null;
+  if (editing) return <EditRecordModal col="attendance" id={a.id} open onClose={onClose} />;
+  return (
+    <Modal open onClose={onClose} title={db.users.find((u) => u.id === live.userId)?.name || 'Attendance'} subtitle={fmtDate(live.date)} size="sm">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <p>In <b>{live.in}</b> · Out <b>{live.out || '—'}</b></p>
+        <span className="flex items-center gap-1"><Button size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit times</Button><RecordActions col="attendance" rec={live} canEdit={false} onDeleted={onClose} /></span>
+      </div>
+    </Modal>
   );
 }

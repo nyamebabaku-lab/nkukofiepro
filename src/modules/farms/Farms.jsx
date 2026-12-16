@@ -4,6 +4,7 @@ import { Plus, MapPin, Phone, Pencil, Warehouse, KeyRound, RefreshCw } from 'luc
 import { useDB } from '../../data/store';
 import { useCurrentUser, useMyFarms } from '../../data/selectors';
 import { PageHeader, Button, Card, Badge, Progress, FormModal, IconButton, Avatar, toast } from '../../components/ui';
+import RecordActions from '../../components/RecordActions';
 import { Photo } from '../../components/ProductArt';
 import { farmPhotoKey, flockPhoto } from '../../data/media';
 import { flockIndex } from '../../lib/flock';
@@ -25,7 +26,7 @@ export default function Farms() {
   const saveFarm = (v) => {
     const s = useDB.getState();
     const data = { ...v, acres: +v.acres || 0, short: v.short || v.name.split(' ')[0] };
-    if (v.id) s.update('farms', v.id, data);
+    if (v.id) s.editRecord('farms', v.id, data);
     else {
       const f = s.add('farms', { ...data, clockCode: String(Math.floor(100000 + Math.random() * 900000)), color: COLORS[s.farms.length % COLORS.length] });
       s.update('users', user.id, (u) => ({ farmIds: [...new Set([...u.farmIds, f.id])] }));
@@ -36,7 +37,7 @@ export default function Farms() {
   const savePen = (v) => {
     const s = useDB.getState();
     const data = { ...v, capacity: +v.capacity || 0 };
-    if (v.id) s.update('pens', v.id, data);
+    if (v.id) s.editRecord('pens', v.id, data);
     else s.add('pens', data);
     toast.success(v.id ? 'House updated' : 'House added');
     setPenForm(null);
@@ -69,7 +70,8 @@ export default function Farms() {
                         {isOwner && <button type="button" aria-label="New code" onClick={() => { useDB.getState().update('farms', farm.id, { clockCode: String(Math.floor(100000 + Math.random() * 900000)) }); toast.success('New clock-in code set'); }}><RefreshCw className="h-3.5 w-3.5" /></button>}
                       </span>
                     )}
-                    {isOwner && <IconButton icon={Pencil} label="Edit farm" className="text-white hover:bg-white/10" onClick={() => setFarmForm(farm)} />}
+                    <IconButton icon={Pencil} label="Edit farm" className="text-white hover:bg-white/10" onClick={() => setFarmForm(farm)} />
+                    <RecordActions col="farms" rec={farm} canEdit={false} className="text-white [&_button:hover]:bg-white/10 [&_button]:text-white" />
                   </div>
                 </div>
                 <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -92,7 +94,7 @@ export default function Farms() {
                     <div key={p.id} className="rounded-2xl border border-cream-200 p-4 dark:border-white/10">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">{inPen[0] ? <img src={flockPhoto(inPen[0])} alt="" className="h-9 w-9 rounded-xl object-cover" /> : <Warehouse className="h-4 w-4 text-brand-600" />}<p className="font-bold text-slate-900 dark:text-white">{p.name}</p></div>
-                        {user.role !== 'worker' && <IconButton icon={Pencil} label="Edit" className="-m-1.5" onClick={() => setPenForm(p)} />}
+                        <span className="-m-1.5 flex"><IconButton icon={Pencil} label="Edit" onClick={() => setPenForm(p)} /><RecordActions col="pens" rec={p} canEdit={false} /></span>
                       </div>
                       <p className="text-xs text-slate-500">{p.type}</p>
                       <div className="mt-3 flex flex-wrap gap-1.5">

@@ -2,7 +2,7 @@ import { MODE } from '../config';
 import {
   UserCheck,
   LayoutDashboard, ClipboardPen, Warehouse, Bird, Syringe, Egg, Package, ShoppingBag, Store, CalendarClock, Users, Tags,
-  LineChart, Wallet, Banknote, UserCog, ListChecks, Clock, Wrench, BarChart3, Settings, Bell, BookOpen, Handshake,
+  LineChart, Wallet, Banknote, UserCog, ListChecks, Clock, Wrench, BarChart3, Settings, Bell, BookOpen, Handshake, Trash2,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -46,6 +46,7 @@ export const NAV = [
   ] },
   { group: 'Insights', items: [
     { key: 'reports', label: 'Reports', path: '/app/reports', icon: BarChart3 },
+    { key: 'bin', label: 'Recycle bin & history', path: '/app/bin', icon: Trash2 },
     { key: 'settings', label: 'Settings', path: '/app/settings', icon: Settings },
   ] },
 ];
@@ -53,8 +54,8 @@ export const EXTRA = [{ key: 'notifications', label: 'Notifications', path: '/ap
 
 const ACCESS = {
   owner: '*',
-  manager: ['dashboard', 'log', 'farms', 'flocks', 'guide', 'health', 'hatchery', 'inventory', 'orders', 'market', 'pos', 'pickups', 'customers', 'products', 'staff', 'tasks', 'attendance', 'maintenance', 'reports', 'notifications'],
-  worker: ['dashboard', 'log', 'flocks', 'guide', 'health', 'hatchery', 'pickups', 'tasks', 'attendance', 'notifications'],
+  manager: ['dashboard', 'log', 'farms', 'flocks', 'guide', 'health', 'hatchery', 'inventory', 'orders', 'market', 'pos', 'pickups', 'customers', 'products', 'staff', 'tasks', 'attendance', 'maintenance', 'reports', 'notifications', 'bin'],
+  worker: ['dashboard', 'log', 'flocks', 'guide', 'health', 'hatchery', 'pickups', 'tasks', 'attendance', 'notifications', 'bin'],
 };
 export const can = (role, key) => ACCESS[role] === '*' || (ACCESS[role] || []).includes(key);
 

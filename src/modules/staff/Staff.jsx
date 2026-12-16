@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RecordActions from '../../components/RecordActions';
 import { Link } from 'react-router-dom';
 import { LIVE } from '../../config';
 import { UserPlus, Phone, Pencil, KeyRound } from 'lucide-react';
@@ -55,7 +56,7 @@ export default function Staff() {
                   <p className="text-sm text-slate-500">{u.position}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5"><Badge tone={ROLES[u.role].tone}>{ROLES[u.role].label}</Badge>{u.farmIds.map((f) => <Badge key={f} tone="slate">{db.farms.find((x) => x.id === f)?.short}</Badge>)}</div>
                 </div>
-                {(isOwner || u.role === 'worker') && u.id !== 'usr_owner' && <IconButton icon={Pencil} label="Edit" onClick={() => setEdit(u)} />}
+                {(isOwner || u.role === 'worker') && u.id !== 'usr_owner' && <span className="flex"><IconButton icon={Pencil} label="Edit" onClick={() => setEdit(u)} /><RecordActions col="users" rec={u} canEdit={false} /></span>}
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-xl bg-cream-100 p-2.5 dark:bg-white/5"><p className="text-slate-500">Today</p><p className={cx('font-bold', att ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400')}>{att ? `In ${att.in}${att.out ? ` – ${att.out}` : ''}` : u.role === 'owner' ? '—' : 'Not in'}</p></div>
@@ -82,7 +83,7 @@ export default function Staff() {
           const s = useDB.getState();
           if (s.users.some((u) => u.email.toLowerCase() === v.email.toLowerCase() && u.id !== v.id)) return toast.error('That email is already used');
           const data = { ...v, salary: +v.salary || 0, momo: { network: 'mtn', number: v.phone } };
-          if (v.id) s.update('users', v.id, data);
+          if (v.id) s.editRecord('users', v.id, data);
           else s.add('users', data);
           toast.success(v.id ? 'Saved' : 'Staff member added', v.id ? undefined : `Login: ${v.email}`);
           setEdit(null);

@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import RecordActions from '../../components/RecordActions';
 import { Plus, CheckCircle2, Circle, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useCurrentUser, useInScope, useMyFarms } from '../../data/selectors';
-import { PageHeader, Button, Card, CardHeader, Badge, Progress, Tabs, FormModal, IconButton, Avatar, DataTable, Segmented, confirmDialog, toast, cx } from '../../components/ui';
+import { PageHeader, Button, Card, CardHeader, Badge, Progress, Tabs, FormModal, IconButton, Avatar, DataTable, Segmented, toast, cx } from '../../components/ui';
 import { tasksFor, toggleTask, isMine, TASK_CATEGORIES, DAYS } from '../../lib/tasks';
 import { today, dayKey, fmtDate } from '../../lib/format';
 import { useReminderPrefs, testReminder, askReminderPermission } from '../../lib/reminders';
@@ -90,7 +91,7 @@ export default function Tasks() {
             { key: 'flock', label: 'Flock', render: (t) => (t.flockId ? db.flocks.find((f) => f.id === t.flockId)?.code : '—'), hideOnMobile: true },
             { key: 'repeat', label: 'Repeats', render: (t) => `${t.repeat === 'weekly' ? `Weekly · ${t.days.map((d) => DAYS[d]).join(', ')}` : t.repeat === 'once' ? `Once · ${fmtDate(t.date)}` : 'Every day'}${t.fromDay != null ? ` · days ${Math.max(t.fromDay, 0)}–${t.toDay > 2000 ? 'end' : t.toDay}` : ''}` },
             { key: 'active', label: 'Status', render: (t) => <Badge tone={t.active ? 'green' : 'slate'}>{t.active ? 'On' : 'Paused'}</Badge> },
-            { key: 'x', label: '', nosort: true, render: (t) => <div className="flex"><IconButton icon={Pencil} label="Edit" onClick={() => setEdit(t)} /><IconButton icon={Trash2} label="Delete" onClick={async () => { if (await confirmDialog('Delete task?', t.title)) { db.remove('tasks', t.id); toast.success('Task deleted'); } }} /></div> },
+            { key: 'x', label: '', nosort: true, render: (t) => <div className="flex"><IconButton icon={Pencil} label="Edit" onClick={() => setEdit(t)} /><RecordActions col="tasks" rec={t} canEdit={false} /></div> },
           ]}
         />
       )}
@@ -114,7 +115,7 @@ export default function Tasks() {
         ]}
         onSubmit={(v) => {
           const s = useDB.getState();
-          if (v.id) s.update('tasks', v.id, v);
+          if (v.id) s.editRecord('tasks', v.id, v);
           else s.add('tasks', { ...v, date: v.date || today() });
           if (!v.id && v.assigneeId) s.notify({ toUserId: v.assigneeId, title: 'New task for you', text: `${v.title} · ${v.time}`, link: '/app/tasks' });
           toast.success('Task saved');

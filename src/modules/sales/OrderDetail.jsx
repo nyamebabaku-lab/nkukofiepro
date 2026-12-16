@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import RecordActions from '../../components/RecordActions';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Printer, PackageCheck, Truck, XCircle, Wallet, MessageCircle, CalendarClock, AlertTriangle } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useCurrentUser } from '../../data/selectors';
@@ -54,6 +55,7 @@ export function Receipt({ o, db }) {
 
 export default function OrderDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const db = useDB();
   const user = useCurrentUser();
   const [paying, setPaying] = useState(false);
@@ -97,6 +99,7 @@ export default function OrderDetail() {
             {m.balance > 0 && o.status !== 'cancelled' && <Button variant="secondary" icon={Wallet} onClick={() => setPaying(true)}>Take payment</Button>}
             {o.status === 'booked' && <Button variant="secondary" icon={PackageCheck} onClick={() => { setOrderStatus(o.id, 'ready'); toast.success('Customer told the order is ready'); }}>Mark ready</Button>}
             {open && <Button icon={Truck} onClick={pickUp}>Picked up</Button>}
+            <RecordActions col="orders" rec={o} onDeleted={() => navigate('/app/orders')} />
           </>
         }
       >
@@ -140,7 +143,7 @@ export default function OrderDetail() {
               {pays.map((p) => (
                 <div key={p.id} className="flex items-center justify-between rounded-xl bg-cream-100 px-3 py-2.5 dark:bg-white/5">
                   <div><p className="text-sm font-semibold">{methodLabel(p.method)} <span className="font-normal text-slate-400">· {p.kind}</span></p><p className="text-xs text-slate-500">{fmtDateTime(p.at)} · {p.ref}</p></div>
-                  <p className={p.amount < 0 ? 'font-bold text-accent-600' : 'font-bold text-emerald-700 dark:text-emerald-400'}>{money(p.amount)}</p>
+                  <span className="flex items-center gap-1"><p className={p.amount < 0 ? 'font-bold text-accent-600' : 'font-bold text-emerald-700 dark:text-emerald-400'}>{money(p.amount)}</p><RecordActions col="payments" rec={p} /></span>
                 </div>
               ))}
             </div>

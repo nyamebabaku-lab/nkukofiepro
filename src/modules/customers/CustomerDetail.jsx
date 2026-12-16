@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RecordActions, { actionsColumn } from '../../components/RecordActions';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Wallet, Send, Pencil, FileText, Phone, Mail, MapPin, Store, Printer } from 'lucide-react';
 import { useDB } from '../../data/store';
@@ -44,6 +45,7 @@ export default function CustomerDetail() {
         actions={
           <>
             <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>Edit</Button>
+            <RecordActions col="customers" rec={c} canEdit={false} onDeleted={() => navigate('/app/customers')} />
             <Button variant="secondary" icon={FileText} onClick={() => setStmt(true)}>Statement</Button>
             {acc.debt > 0 && <Button variant="secondary" icon={Send} onClick={() => { remind(useDB.getState(), c, acc.debt); toast.success('Reminder sent by SMS'); }}>Remind</Button>}
             <Button variant="secondary" icon={Store} onClick={() => navigate('/app/pos')}>New sale</Button>
@@ -79,6 +81,7 @@ export default function CustomerDetail() {
             { key: 'total', label: 'Total', render: (o) => money(o.total) },
             { key: 'pay', label: 'Paid', render: (o) => { const m = orderMoney(db, o); return o.status === 'cancelled' ? '—' : <Badge tone={PAY_STATE[m.state].tone}>{m.balance > 0 ? `${money(m.balance)} due` : 'Paid'}</Badge>; } },
             { key: 'status', label: 'Status', render: (o) => <Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge> },
+            actionsColumn('orders'),
           ]}
         />
         <Card>
@@ -88,7 +91,7 @@ export default function CustomerDetail() {
             {pays.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-xl bg-cream-100 px-3 py-2 dark:bg-white/5">
                 <div><p className="text-sm font-semibold">{methodLabel(p.method)}</p><p className="text-xs text-slate-500">{fmtDateTime(p.at)}</p></div>
-                <p className={p.amount < 0 ? 'font-bold text-accent-600' : 'font-bold text-emerald-700 dark:text-emerald-400'}>{money(p.amount)}</p>
+                <span className="flex items-center gap-1"><p className={p.amount < 0 ? 'font-bold text-accent-600' : 'font-bold text-emerald-700 dark:text-emerald-400'}>{money(p.amount)}</p><RecordActions col="payments" rec={p} /></span>
               </div>
             ))}
           </div>
@@ -118,7 +121,7 @@ export default function CustomerDetail() {
           { name: 'location', label: 'Area' },
           { name: 'notes', label: 'Notes', type: 'textarea' },
         ]}
-        onSubmit={(v) => { db.update('customers', c.id, v); toast.success('Saved'); setEditing(false); }}
+        onSubmit={(v) => { db.editRecord('customers', c.id, v); toast.success('Saved'); setEditing(false); }}
       />
       <Modal open={stmt} onClose={() => setStmt(false)} title="Customer statement" size="lg" footer={<Button icon={Printer} onClick={() => printElement('stmt', `Statement ${c.name}`)}>Print / save PDF</Button>}>
         <div id="stmt" className="text-sm">

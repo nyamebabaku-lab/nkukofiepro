@@ -31,6 +31,7 @@ export const pages = {
   Notifications: lazy(() => import('../modules/notifications/Notifications')),
   Guide: lazy(() => import('../modules/guide/Guide')),
   FarmMarket: lazy(() => import('../modules/market/FarmMarket')),
+  RecycleBin: lazy(() => import('../modules/bin/RecycleBin')),
 };
 
 /** Staff pages every live app may include: [path, permission key, component]. */
@@ -42,6 +43,7 @@ export const STAFF_ROUTES = [
   ['attendance', 'attendance', pages.Attendance], ['maintenance', 'maintenance', pages.Maintenance], ['reports', 'reports', pages.Reports], ['notifications', 'notifications', pages.Notifications],
   ['guide', 'guide', pages.Guide],
   ['market', 'market', pages.FarmMarket],
+  ['bin', 'bin', pages.RecycleBin],
 ];
 
 export function Loading() {

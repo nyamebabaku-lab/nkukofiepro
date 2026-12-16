@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, CheckCircle2, Circle, Egg, Wheat, HeartCrack, Scale, Thermometer, Trash2 } from 'lucide-react';
+import { actionsColumn } from '../../components/RecordActions';
 import { useDB } from '../../data/store';
-import { useCurrentUser, useInScope } from '../../data/selectors';
-import { PageHeader, Button, Tabs, DataTable, Badge, Card, CardHeader, IconButton, confirmDialog, toast, cx } from '../../components/ui';
+import { useInScope } from '../../data/selectors';
+import { PageHeader, Button, Tabs, DataTable, Badge, Card, CardHeader, IconButton, cx } from '../../components/ui';
 import { useQuickLog } from '../../components/QuickLog';
 import { activeFlocks, goodEggs, ageDays } from '../../lib/flock';
 import { isLayingType } from '../../lib/standards';
@@ -11,7 +12,6 @@ import { fmtDate, num, today } from '../../lib/format';
 
 export default function DailyLog() {
   const db = useDB();
-  const user = useCurrentUser();
   const inScope = useInScope();
   const show = useQuickLog((s) => s.show);
   const [params, setParams] = useSearchParams();
@@ -33,13 +33,7 @@ export default function DailyLog() {
     [db, flocks, t],
   );
 
-  const canDelete = user.role !== 'worker';
-  const del = (col, id) => async () => {
-    if (!(await confirmDialog('Delete this record?', 'Totals and stock will be recalculated.'))) return;
-    useDB.getState().remove(col, id);
-    toast.success('Record deleted');
-  };
-  const delCol = (col) => (canDelete ? [{ key: 'x', label: '', nosort: true, render: (r) => <IconButton icon={Trash2} label="Delete" onClick={del(col, r.id)} /> }] : []);
+  const delCol = (col) => [actionsColumn(col)];
   const base = [
     { key: 'date', label: 'Date', render: (r) => fmtDate(r.date) },
     { key: 'flock', label: 'Flock', sort: (r) => code(r.flockId), render: (r) => <span className="font-semibold">{code(r.flockId)}</span> },

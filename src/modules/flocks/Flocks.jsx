@@ -4,6 +4,7 @@ import { Plus, Bird, LayoutGrid, List } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useCurrentUser, useInScope, useMyFarms } from '../../data/selectors';
 import { PageHeader, Button, Tabs, Badge, DataTable, FormModal, Segmented, Card, Progress, EmptyState, toast, cx } from '../../components/ui';
+import RecordActions, { actionsColumn } from '../../components/RecordActions';
 import { flockPhoto } from '../../data/media';
 import { flockIndex, ageLabel } from '../../lib/flock';
 import { SPECIES, PURPOSES, speciesLabel, purposeLabel, isLayingType } from '../../lib/standards';
@@ -98,7 +99,7 @@ export default function Flocks() {
                       <p className="font-display text-xl font-semibold text-brand-900 dark:text-white">{f.code}</p>
                       <p className="text-sm text-slate-500">{f.breed}</p>
                     </div>
-                    <Badge tone={f.purpose === 'layer' ? 'gold' : f.purpose === 'broiler' ? 'green' : 'terracotta'}>{f.species === 'chicken' ? purposeLabel(f.purpose) : speciesLabel(f.species)}</Badge>
+                    <div className="flex flex-col items-end gap-1"><Badge tone={f.purpose === 'layer' ? 'gold' : f.purpose === 'broiler' ? 'green' : 'terracotta'}>{f.species === 'chicken' ? purposeLabel(f.purpose) : speciesLabel(f.species)}</Badge><RecordActions col="flocks" rec={f} className="-mr-2" /></div>
                   </div>
                   <p className="mt-1 text-xs text-slate-400">{fm?.name} · {db.pens.find((p) => p.id === f.penId)?.name}</p>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -127,6 +128,7 @@ export default function Flocks() {
             { key: 'age', label: 'Age', sort: (f) => fi.get(f.id).age, render: (f) => ageLabel(fi.get(f.id).age) },
             { key: 'mort', label: 'Mortality', sort: (f) => fi.get(f.id).mortalityPct, render: (f) => `${fi.get(f.id).mortalityPct}%`, hideOnMobile: true },
             { key: 'perf', label: 'Lay % / weight', render: (f) => { const s = fi.get(f.id); return isLayingType(f) && s.age >= 126 ? `${s.layPct7}%` : s.lastWeight ? `${num(s.lastWeight.avgG)} g` : '—'; } },
+            actionsColumn('flocks'),
           ]}
         />
       )}

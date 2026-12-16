@@ -50,11 +50,12 @@ async function send(businessId: string, to: string[], message: string) {
 async function processBusiness(b: Rec, now: Date, dry: boolean) {
   const date = now.toISOString().slice(0, 10);
   const nowMin = now.getUTCHours() * 60 + now.getUTCMinutes();
-  const q = (cols: string[]) => admin.from('records').select('col,id,data').eq('business_id', b.id).in('col', cols);
-  const qDay = (col: string, field = 'date') => admin.from('records').select('data').eq('business_id', b.id).eq('col', col).filter(`data->>${field}`, 'eq', date);
+  // Records in the Recycle bin (data._deleted set) are ignored.
+  const q = (cols: string[]) => admin.from('records').select('col,id,data').eq('business_id', b.id).in('col', cols).is('data->_deleted', null);
+  const qDay = (col: string, field = 'date') => admin.from('records').select('data').eq('business_id', b.id).eq('col', col).filter(`data->>${field}`, 'eq', date).is('data->_deleted', null);
   const [{ data: base }, { data: runs }, { data: eggs }, { data: deaths }, { data: feed }, { data: vacc }, { data: people }, { data: log }] = await Promise.all([
     q(['tasks', 'flocks', 'settings']), qDay('taskRuns'), qDay('eggLogs'), qDay('mortality'), qDay('feedLogs'),
-    admin.from('records').select('data').eq('business_id', b.id).eq('col', 'vaccinations').filter('data->>dueDate', 'lte', date).filter('data->>status', 'eq', 'due'),
+    admin.from('records').select('data').eq('business_id', b.id).eq('col', 'vaccinations').filter('data->>dueDate', 'lte', date).filter('data->>status', 'eq', 'due').is('data->_deleted', null),
     admin.from('profiles').select('role, phone, status').eq('business_id', b.id).eq('status', 'active').in('role', ['owner', 'manager']),
     admin.from('reminder_log').select('key').eq('business_id', b.id).eq('day', date),
   ]);

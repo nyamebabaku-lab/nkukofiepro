@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RecordActions, { actionsColumn } from '../../components/RecordActions';
 import { Plus, Wrench, CheckCircle2, AlertTriangle, Pencil } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useCurrentUser, useInScope, useMyFarms } from '../../data/selectors';
@@ -28,7 +29,7 @@ export default function Maintenance() {
     const a = s.assets.find((x) => x.id === v.assetId);
     const data = { ...v, farmId: a?.farmId || v.farmId, cost: +v.cost || 0, by: v.by || user.id };
     let rec;
-    if (v.id) s.update('maintenance', v.id, data);
+    if (v.id) s.editRecord('maintenance', v.id, data);
     else rec = s.add('maintenance', data);
     const wasOpen = v.id && db.maintenance.find((m) => m.id === v.id)?.status === 'open';
     if (data.status === 'done' && data.cost > 0 && (!v.id || wasOpen) && user.role === 'owner') {
@@ -66,7 +67,7 @@ export default function Maintenance() {
             { key: 'nextService', label: 'Next service', render: (a) => (a.nextService ? <Badge tone={a.nextService < t ? 'red' : a.nextService <= dayKey(14) ? 'amber' : 'slate'}>{fmtDate(a.nextService)}</Badge> : '—') },
             { key: 'cost', label: 'Cost', render: (a) => money(a.cost), hideOnMobile: true },
             { key: 'purchaseDate', label: 'Bought', render: (a) => fmtDate(a.purchaseDate, 'MMM yyyy'), hideOnMobile: true },
-            { key: 'x', label: '', nosort: true, render: (a) => <IconButton icon={Pencil} label="Edit" onClick={() => setAsset(a)} /> },
+            { key: 'x', label: '', nosort: true, render: (a) => <span className="flex"><IconButton icon={Pencil} label="Edit" onClick={() => setAsset(a)} /><RecordActions col="assets" rec={a} canEdit={false} /></span> },
           ]}
         />
       ) : (
@@ -81,6 +82,7 @@ export default function Maintenance() {
             { key: 'vendor', label: 'Done by', hideOnMobile: true },
             { key: 'cost', label: 'Cost', render: (j) => (j.cost ? money(j.cost) : '—') },
             { key: 'status', label: 'Status', render: (j) => <Badge tone={j.status === 'open' ? 'amber' : 'green'}>{j.status === 'open' ? 'Open' : 'Done'}</Badge> },
+            actionsColumn('maintenance'),
           ]}
         />
       )}
@@ -99,7 +101,7 @@ export default function Maintenance() {
           { name: 'cost', label: 'Cost (GH₵)', type: 'number' },
           { name: 'serial', label: 'Serial / reg. no.' },
         ]}
-        onSubmit={(v) => { const s = useDB.getState(); if (v.id) s.update('assets', v.id, { ...v, cost: +v.cost || 0 }); else s.add('assets', { ...v, cost: +v.cost || 0 }); toast.success('Saved'); setAsset(null); }}
+        onSubmit={(v) => { const s = useDB.getState(); if (v.id) s.editRecord('assets', v.id, { ...v, cost: +v.cost || 0 }); else s.add('assets', { ...v, cost: +v.cost || 0 }); toast.success('Saved'); setAsset(null); }}
       />
       <FormModal
         open={!!job}

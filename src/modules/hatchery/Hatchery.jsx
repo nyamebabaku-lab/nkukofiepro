@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RecordActions, { actionsColumn } from '../../components/RecordActions';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { Plus, Egg, Lightbulb, Bird, Timer, Pencil, Thermometer } from 'lucide-react';
 import { useDB } from '../../data/store';
@@ -106,7 +107,7 @@ export default function Hatchery() {
                 <div key={a.id} className="rounded-2xl border border-cream-200 p-4 dark:border-white/10">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0"><p className="font-bold text-slate-900 dark:text-white">{incName(a)}</p><p className="truncate text-xs text-slate-500">{db.farms.find((f) => f.id === a.farmId)?.short}{a.model ? ` · ${a.model}` : ''}</p></div>
-                    <div className="flex items-center gap-1"><Badge tone={tone}>{label}</Badge>{canManage && <IconButton icon={Pencil} label="Edit incubator" onClick={() => setInc({ ...a, name: incName(a), capacity: cap || '' })} />}</div>
+                    <div className="flex items-center gap-1"><Badge tone={tone}>{label}</Badge><IconButton icon={Pencil} label="Edit incubator" onClick={() => setInc({ ...a, name: incName(a), capacity: cap || '' })} /><RecordActions col="assets" rec={a} canEdit={false} /></div>
                   </div>
                   <p className="mt-3 text-sm"><b>{num(used)}</b> eggs in{cap ? <> of <b>{num(cap)}</b> · {num(Math.max(0, cap - used))} free</> : ''}</p>
                   {cap > 0 && <Progress className="mt-2" value={Math.min(100, (used / cap) * 100)} tone={used > cap ? 'red' : 'gold'} />}
@@ -131,7 +132,7 @@ export default function Hatchery() {
                   <p className="font-display text-xl font-semibold text-brand-900 dark:text-white">{b.code}</p>
                   <p className="text-xs text-slate-500">{[speciesLabel(b.species), b.incubator, b.source].filter(Boolean).join(' · ')}</p>
                 </div>
-                <Badge tone={STATUS[b.status].tone}>{STATUS[b.status].label}</Badge>
+                <div className="flex flex-col items-end gap-1"><Badge tone={STATUS[b.status].tone}>{STATUS[b.status].label}</Badge><RecordActions col="hatchBatches" rec={b} className="-mr-2" /></div>
               </div>
               <div className="mt-4 flex items-end justify-between">
                 <p className="text-3xl font-extrabold text-slate-900 dark:text-white">Day {Math.min(day, total)}<span className="text-base font-semibold text-slate-400"> / {total}</span></p>
@@ -163,6 +164,7 @@ export default function Hatchery() {
           { key: 'hatched', label: 'Chicks', render: (b) => num(b.hatched) },
           { key: 'rate', label: 'Hatch %', sort: (b) => b.hatched / b.eggsSet, render: (b) => <b>{Math.round((b.hatched / b.eggsSet) * 100)}%</b> },
           { key: 'dest', label: 'Went to', render: (b) => (b.destination === 'flock' ? `Flock ${db.flocks.find((f) => f.id === b.flockId)?.code || ''}` : 'Shop stock'), hideOnMobile: true },
+          actionsColumn('hatchBatches'),
         ]}
       />
       <FormModal
@@ -224,7 +226,7 @@ export default function Hatchery() {
         onSubmit={(v) => {
           const s = useDB.getState();
           const data = { ...v, category: 'Hatchery', capacity: +v.capacity || 0, cost: +v.cost || 0 };
-          if (v.id) s.update('assets', v.id, data); else s.add('assets', data);
+          if (v.id) s.editRecord('assets', v.id, data); else s.add('assets', data);
           toast.success(v.id ? 'Incubator updated' : 'Incubator added');
           setInc(null);
         }}

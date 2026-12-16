@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { actionsColumn } from '../../components/RecordActions';
 import { useSearchParams } from 'react-router-dom';
 import { addDays, endOfMonth, format, getDay, startOfMonth } from 'date-fns';
 import { Syringe, Pill, CalendarDays, List, Plus, ChevronLeft, ChevronRight, ShieldAlert, CheckCircle2, Stethoscope } from 'lucide-react';
@@ -149,6 +150,7 @@ export default function Health() {
                 { key: 'ageDay', label: 'Bird age', render: (v) => `Day ${v.ageDay}`, hideOnMobile: true },
                 { key: 'st', label: 'Status', sort: (v) => vaccineState(v, t), render: (v) => { const st = vaccineState(v, t); return <Badge tone={ST_TONE[st]}>{st === 'due' ? (v.dueDate === t ? 'Due today' : 'Upcoming') : st}</Badge>; } },
                 ...(filter === 'done' ? [{ key: 'by', label: 'By', render: (v) => db.users.find((u) => u.id === v.by)?.name || v.by || '—', hideOnMobile: true }, { key: 'batchNo', label: 'Batch', hideOnMobile: true }] : [{ key: 'act', label: '', nosort: true, render: (v) => v.dueDate <= dayKey(1) && <Button size="sm" onClick={() => setGiving(v)}>Record</Button> }]),
+                actionsColumn('vaccinations'),
               ]}
             />
           )}
@@ -166,6 +168,7 @@ export default function Health() {
             { key: 'reason', label: 'Reason', className: 'whitespace-normal min-w-[180px]' },
             { key: 'wd', label: 'Withdrawal', sort: (r) => r.withdrawalUntil || '', render: (r) => (r.withdrawalUntil ? <Badge tone={r.withdrawalUntil >= t ? 'amber' : 'slate'}>{r.withdrawalUntil >= t ? 'Until ' : 'Ended '}{fmtDate(r.withdrawalUntil)}</Badge> : '—') },
             { key: 'vet', label: 'Vet', hideOnMobile: true },
+            actionsColumn('treatments'),
           ]}
         />
       )}

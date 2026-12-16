@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { actionsColumn } from '../../components/RecordActions';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { UserPlus, HandCoins, Users, Clock, Send } from 'lucide-react';
 import { useDB } from '../../data/store';
@@ -58,6 +59,7 @@ export default function Customers() {
             { key: 'orders', label: 'Orders', sort: (c) => c.acc.orders.length, render: (c) => c.acc.orders.length, hideOnMobile: true },
             { key: 'spent', label: 'Bought', sort: (c) => c.acc.spent, render: (c) => money(c.acc.spent) },
             { key: 'debt', label: 'Owes', sort: (c) => c.acc.debt, render: (c) => (c.acc.debt > 0 ? <b className="text-accent-600">{money(c.acc.debt)}</b> : <span className="text-slate-400">—</span>) },
+            actionsColumn('customers'),
           ]}
         />
       )}

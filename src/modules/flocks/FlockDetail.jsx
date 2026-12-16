@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import RecordActions, { actionsColumn } from '../../components/RecordActions';
 import { ArrowLeft, Egg, Wheat, HeartCrack, Scale, Syringe, Archive, Bird, Coins } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { useCurrentUser } from '../../data/selectors';
@@ -15,6 +16,7 @@ import CarePlan from './CarePlan';
 
 export default function FlockDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const db = useDB();
   const user = useCurrentUser();
   const show = useQuickLog((s) => s.show);
@@ -36,11 +38,11 @@ export default function FlockDetail() {
   const name = (uid) => db.users.find((u) => u.id === uid)?.name || uid || '—';
 
   const records = [
-    ...db.eggLogs.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, date: r.date, type: 'Eggs', detail: `${num(goodEggs(r))} good · ${r.cracked} cracked (L ${r.large} / M ${r.medium} / S ${r.small} / J ${r.jumbo})`, by: r.by })),
-    ...db.feedLogs.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, date: r.date, type: 'Feed', detail: `${num(r.kg, 1)} kg ${db.items.find((i) => i.id === r.itemId)?.name || ''}${r.water ? ` · ${num(r.water)} L water` : ''}`, by: r.by })),
-    ...db.mortality.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, date: r.date, type: 'Mortality', detail: `${r.dead} dead${r.culled ? `, ${r.culled} culled` : ''} · ${r.cause}`, by: r.by })),
-    ...db.weightLogs.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, date: r.date, type: 'Weight', detail: `${num(r.avgG)} g average · ${r.sample} birds${r.uniformity ? ` · ${r.uniformity}% uniform` : ''}`, by: r.by })),
-    ...db.flockMoves.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, date: r.date, type: r.kind === 'sold' ? 'Sold' : r.kind === 'processed' ? 'Processed' : 'Transfer', detail: `${num(r.qty)} birds · ${r.note || ''}`, by: r.by })),
+    ...db.eggLogs.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, col: 'eggLogs', date: r.date, type: 'Eggs', detail: `${num(goodEggs(r))} good · ${r.cracked} cracked (L ${r.large} / M ${r.medium} / S ${r.small} / J ${r.jumbo})`, by: r.by })),
+    ...db.feedLogs.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, col: 'feedLogs', date: r.date, type: 'Feed', detail: `${num(r.kg, 1)} kg ${db.items.find((i) => i.id === r.itemId)?.name || ''}${r.water ? ` · ${num(r.water)} L water` : ''}`, by: r.by })),
+    ...db.mortality.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, col: 'mortality', date: r.date, type: 'Mortality', detail: `${r.dead} dead${r.culled ? `, ${r.culled} culled` : ''} · ${r.cause}`, by: r.by })),
+    ...db.weightLogs.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, col: 'weightLogs', date: r.date, type: 'Weight', detail: `${num(r.avgG)} g average · ${r.sample} birds${r.uniformity ? ` · ${r.uniformity}% uniform` : ''}`, by: r.by })),
+    ...db.flockMoves.filter((r) => r.flockId === f.id).map((r) => ({ id: r.id, col: 'flockMoves', date: r.date, type: r.kind === 'sold' ? 'Sold' : r.kind === 'processed' ? 'Processed' : 'Transfer', detail: `${num(r.qty)} birds · ${r.note || ''}`, by: r.by })),
   ].sort((a, b) => b.date.localeCompare(a.date));
   const TONE = { Eggs: 'gold', Feed: 'green', Mortality: 'red', Weight: 'sky', Sold: 'violet', Processed: 'violet', Transfer: 'slate' };
 
@@ -68,7 +70,7 @@ export default function FlockDetail() {
           )
         }
       >
-        <div className="mt-2 flex gap-2">{f.status === 'closed' ? <Badge tone="slate">Closed {fmtDate(f.closedAt)}</Badge> : <Badge tone="green" dot>Active</Badge>}<Badge tone="slate">Age {ageLabel(s.age)}</Badge></div>
+        <div className="mt-2 flex gap-2">{f.status === 'closed' ? <Badge tone="slate">Closed {fmtDate(f.closedAt)}</Badge> : <Badge tone="green" dot>Active</Badge>}<Badge tone="slate">Age {ageLabel(s.age)}</Badge><RecordActions col="flocks" rec={f} className="-my-1.5" onDeleted={() => navigate('/app/flocks')} /></div>
       </PageHeader>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -119,6 +121,7 @@ export default function FlockDetail() {
             { key: 'type', label: 'Record', render: (r) => <Badge tone={TONE[r.type]}>{r.type}</Badge> },
             { key: 'detail', label: 'Details', className: 'whitespace-normal min-w-[240px]' },
             { key: 'by', label: 'By', render: (r) => name(r.by), hideOnMobile: true },
+            actionsColumn((r) => r.col),
           ]}
         />
       )}
@@ -139,6 +142,7 @@ export default function FlockDetail() {
                     </div>
                     <Badge tone={{ done: 'green', overdue: 'red', due: v.dueDate <= today() ? 'amber' : 'slate', skipped: 'slate' }[st]}>{st === 'due' && v.dueDate > today() ? 'Upcoming' : st}</Badge>
                     {(st === 'due' || st === 'overdue') && v.dueDate <= today() && f.status === 'active' && <Button size="sm" onClick={() => { markVaccineDone(v.id); toast.success('Recorded', v.name); }}>Given</Button>}
+                    <RecordActions col="vaccinations" rec={v} />
                   </div>
                 );
               })}
@@ -150,7 +154,7 @@ export default function FlockDetail() {
               {!treatments.length && <p className="text-sm text-slate-500">No treatments recorded.</p>}
               {treatments.map((t) => (
                 <div key={t.id} className="rounded-xl border border-cream-200 p-3 dark:border-white/10">
-                  <div className="flex items-center justify-between gap-2"><p className="font-semibold text-slate-800 dark:text-white">{t.drug}</p>{t.withdrawalUntil && t.withdrawalUntil >= today() && <Badge tone="amber">Withdrawal</Badge>}</div>
+                  <div className="flex items-center justify-between gap-2"><p className="font-semibold text-slate-800 dark:text-white">{t.drug}</p><span className="flex items-center gap-1">{t.withdrawalUntil && t.withdrawalUntil >= today() && <Badge tone="amber">Withdrawal</Badge>}<RecordActions col="treatments" rec={t} /></span></div>
                   <p className="text-xs text-slate-500">{fmtDate(t.date)} · {t.days} days · {t.reason}</p>
                   {t.withdrawalUntil && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">No sale of eggs/meat until {fmtDate(t.withdrawalUntil)}</p>}
                 </div>
