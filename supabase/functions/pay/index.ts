@@ -38,6 +38,9 @@ async function settle(tx: Rec) {
   if (!row) return { status, amount: tx.amount / 100 };
   if (row.status !== 'success') {
     await admin.from('paystack_tx').update({ status, channel: tx.channel, paid_at: tx.paid_at || null, raw: { gateway: tx.gateway_response, channel: tx.channel, fees: tx.fees } }).eq('reference', ref);
+    if (status === 'success' && row.purpose === 'licence' && row.purpose_id) {
+      await admin.rpc('apply_licence', { bid: row.business_id, p: row.purpose_id, amt: tx.amount / 100, meth: `paystack ${tx.channel || ''}`.trim(), reference: ref, note: null, actor: row.user_id });
+    }
     if (status === 'success' && row.purpose === 'market_order' && row.purpose_id) {
       const { data: o } = await admin.from('market_orders').select('deposit_paid, status').eq('id', row.purpose_id).maybeSingle();
       if (o) await admin.from('market_orders').update({ deposit_paid: (+o.deposit_paid || 0) + tx.amount / 100, paystack_ref: ref, status: o.status === 'new' ? 'confirmed' : o.status, updated_at: new Date().toISOString() }).eq('id', row.purpose_id);
@@ -88,7 +91,33 @@ Deno.serve(async (req) => {
       return json({ ok: true, payout });
     }
 
+    // Farm owner pays for their Nkukɔ Fie Pro licence: the money goes to the platform's own Paystack account.
+    if (body.action === 'licence') {
+      const plan = String(body.plan || '');
+      if (!['monthly', 'yearly', 'lifetime'].includes(plan)) return json({ error: 'Choose a plan' }, 400);
+      const { data: prof } = await admin.from('profiles').select('phone, role, business_id, status').eq('user_id', uid).maybeSingle();
+      if (!prof?.business_id || prof.role !== 'owner') return json({ error: 'Only the farm owner can pay for the licence' }, 403);
+      const { data: price } = await admin.rpc('licence_price', { bid: prof.business_id, p: plan });
+      const amount = Math.round((+price || 0) * 100) / 100;
+      if (!(amount >= 1)) return json({ error: 'This plan has no price yet' }, 400);
+      const { data: biz } = await admin.from('businesses').select('id, name').eq('id', prof.business_id).maybeSingle();
+      const reference = `NL${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const email = u.user.email || `${(prof.phone || 'owner').replace(/\D/g, '')}@phone.nkukofie.app`;
+      const data = await ps('/transaction/initialize', {
+        method: 'POST',
+        body: JSON.stringify({
+          email, amount: pesewas(amount), currency: 'GHS', reference, channels: ['mobile_money', 'card'],
+          callback_url: `${SITE}paid/?ref=${reference}`,
+          metadata: { businessId: prof.business_id, purpose: 'licence', purposeId: plan, userId: uid, custom_fields: [{ display_name: 'Licence', variable_name: 'licence', value: `${biz?.name} · ${plan}` }] },
+        }),
+      });
+      await admin.from('paystack_tx').insert({ reference, business_id: prof.business_id, user_id: uid, purpose: 'licence', purpose_id: plan, amount, platform_fee: amount });
+      return json({ url: data.authorization_url, reference, amount });
+    }
+
     if (body.action === 'init') {
+      // Shop/marketplace payments only: a licence can never be bought through a farm's own checkout.
+      body.purpose = ['order', 'market_order', 'debt'].includes(body.purpose) ? body.purpose : 'other';
       const amount = Math.round((+body.amount || 0) * 100) / 100;
       if (!(amount >= 1)) return json({ error: 'Amount must be at least GH₵1' }, 400);
       const [{ data: biz }, { data: set }, { data: prof }] = await Promise.all([

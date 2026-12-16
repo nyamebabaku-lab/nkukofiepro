@@ -11,6 +11,7 @@ import { Avatar, Badge, Modal, cx, toast } from '../ui';
 import QuickLog, { useQuickLog } from '../QuickLog';
 import Logo from './Logo';
 import { LIVE } from '../../config';
+import ControlBanners from '../ControlBanners';
 import { leave } from '../../modules/live/useLive';
 import { enterApp } from '../../lib/accounts';
 import { ChangePasswordModal } from '../../modules/live/Passwords';
@@ -316,6 +317,7 @@ export default function AppShell() {
               <button type="button" onClick={backToPlatform} className="rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-bold text-white">Back to platform</button>
             </div>
           )}
+          <ControlBanners role={user.role} />
           <InstallBanner />
           <Outlet />
         </main>

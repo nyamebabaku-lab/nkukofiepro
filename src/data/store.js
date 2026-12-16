@@ -37,6 +37,14 @@ const safeStorage = {
 
 const sessionUser = () => useSession.getState().userId;
 
+// Licence ended (live apps): the farm can still look at everything but not change anything.
+let readOnly = false;
+export const setReadOnly = (v) => (readOnly = !!v);
+const locked = () => {
+  if (readOnly) window.dispatchEvent(new CustomEvent('nkukofie-readonly'));
+  return readOnly;
+};
+
 export const useDB = create(
   persist(
     (set) => ({
@@ -44,18 +52,22 @@ export const useDB = create(
 
       add: (col, obj) => {
         const rec = { id: uid(PREFIX[col] || 'id'), createdAt: nowISO(), ...obj };
+        if (locked()) return rec; // not saved; returned so callers don't break
         set((s) => ({ [col]: [...s[col], rec] }));
         return rec;
       },
       addMany: (col, list) => {
         const recs = list.map((o) => ({ id: uid(PREFIX[col] || 'id'), createdAt: nowISO(), ...o }));
+        if (locked()) return recs;
         set((s) => ({ [col]: [...s[col], ...recs] }));
         return recs;
       },
       update: (col, id, patch) =>
+        !locked() &&
         set((s) => ({ [col]: s[col].map((r) => (r.id === id ? { ...r, ...(typeof patch === 'function' ? patch(r) : patch) } : r)) })),
       /** Delete = move to the Recycle bin (restorable for 30 days) with its linked records, and note it in the history. */
       remove: (col, id) =>
+        !locked() &&
         set((s) => {
           const rec = (s[col] || []).find((r) => r.id === id);
           if (!rec) return {};
@@ -76,6 +88,7 @@ export const useDB = create(
         }),
       /** Puts a deleted record (and the records deleted with it) back where they were. */
       restore: (key) =>
+        !locked() &&
         set((s) => {
           const t = (s.trash || []).find((x) => x.key === key);
           if (!t) return {};
@@ -99,6 +112,7 @@ export const useDB = create(
         }),
       /** An edit made by a person (not the app's own bookkeeping): saved with the old values in the history. */
       editRecord: (col, id, patch) =>
+        !locked() &&
         set((s) => {
           const rec = (s[col] || []).find((r) => r.id === id);
           if (!rec) return {};

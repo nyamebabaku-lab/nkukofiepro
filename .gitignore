@@ -9,3 +9,4 @@ supabase/.temp/
 *.swp
 *.swo
 brand/.splash.html
+release-apks/

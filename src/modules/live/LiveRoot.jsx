@@ -5,6 +5,7 @@ import { boot, useLive } from './useLive';
 import LiveLogin from './LiveLogin';
 import { MustChangePassword } from './Passwords';
 import StatusScreen, { Splash } from './StatusScreen';
+import { UpdateRequired } from '../../components/ControlBanners';
 
 let booted = false;
 
@@ -28,6 +29,7 @@ export default function LiveRoot({ children }) {
   return (
     <>
       {body}
+      <UpdateRequired />
       {phase !== 'in' && <Toaster />}
     </>
   );

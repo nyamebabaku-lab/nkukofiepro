@@ -2,7 +2,7 @@ import { MODE } from '../config';
 import {
   UserCheck,
   LayoutDashboard, ClipboardPen, Warehouse, Bird, Syringe, Egg, Package, ShoppingBag, Store, CalendarClock, Users, Tags,
-  LineChart, Wallet, Banknote, UserCog, ListChecks, Clock, Wrench, BarChart3, Settings, Bell, BookOpen, Handshake, Trash2,
+  LineChart, Wallet, Banknote, UserCog, ListChecks, Clock, Wrench, BarChart3, Settings, Bell, BookOpen, Handshake, Trash2, KeyRound,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -47,6 +47,7 @@ export const NAV = [
   { group: 'Insights', items: [
     { key: 'reports', label: 'Reports', path: '/app/reports', icon: BarChart3 },
     { key: 'bin', label: 'Recycle bin & history', path: '/app/bin', icon: Trash2 },
+    ...(MODE === 'farm' ? [{ key: 'licence', label: 'Licence', path: '/app/licence', icon: KeyRound }] : []),
     { key: 'settings', label: 'Settings', path: '/app/settings', icon: Settings },
   ] },
 ];

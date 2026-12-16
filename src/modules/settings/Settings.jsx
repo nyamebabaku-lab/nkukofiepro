@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, Loader2, Save, Download, Upload, RotateCcw, Plus, Trash2, Building2, ShoppingBasket, Bell, Wallet, Syringe, Database, MessageSquare, History, BellRing, MessageSquareWarning, Sunrise } from 'lucide-react';
+import { ImagePlus, Loader2, Save, Download, Upload, RotateCcw, Plus, Trash2, Building2, ShoppingBasket, Bell, Wallet, Syringe, Database, MessageSquare, History, BellRing, MessageSquareWarning, Sunrise, Archive } from 'lucide-react';
 import { useDB } from '../../data/store';
 import { PageHeader, Button, Card, CardHeader, Field, Input, Select, Tabs, DataTable, Badge, IconButton, confirmDialog, toast, cx } from '../../components/ui';
 import { DAYS } from '../../lib/tasks';
@@ -9,6 +9,8 @@ import { useBrand, setFarmBrand, logoFromFile, appName } from '../../lib/brand';
 import { setBusinessLogo } from '../../lib/accounts';
 import { fmtDate, fmtDateTime, today } from '../../lib/format';
 import PaymentsTab from './PaymentsTab';
+import { BackupsModal } from '../platform/LicenceAdmin';
+import { useLive } from '../live/useLive';
 
 function Section({ title, icon, children, onSave }) {
   return (
@@ -103,6 +105,8 @@ export default function Settings() {
   const db = useDB();
   const [s, setS] = useState(db.settings);
   const [tab, setTab] = useState('general');
+  const [backups, setBackups] = useState(false);
+  const biz = useLive((x) => x.profile?.business);
   const [blocked, setBlocked] = useState('');
   const [pin, setPin] = useState({ old: '', new: '' });
   const file = useRef();
@@ -203,8 +207,10 @@ export default function Settings() {
               {!LIVE && <Button variant="secondary" icon={Upload} onClick={() => file.current.click()}>Restore backup</Button>}
               {!LIVE && <Button variant="soft-red" icon={RotateCcw} onClick={async () => { if (await confirmDialog('Reset to demo data?', 'All your changes on this device will be lost.', { confirmLabel: 'Reset' })) { db.resetDemo(); setS(useDB.getState().settings); toast.success('Demo data restored'); } }}>Reset demo data</Button>}
               <input ref={file} type="file" accept="application/json" className="hidden" onChange={restore} />
+              {LIVE && biz && <Button variant="secondary" icon={Archive} onClick={() => setBackups(true)}>Daily cloud backups</Button>}
             </div>
           </Card>
+          {backups && <BackupsModal b={biz} onClose={() => setBackups(false)} />}
           <DataTable
             rows={db.smsLog}
             toolbar={<span className="flex items-center gap-2 text-sm font-semibold"><MessageSquare className="h-4 w-4" /> SMS sent (simulated)</span>}

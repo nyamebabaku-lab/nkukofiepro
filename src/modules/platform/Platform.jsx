@@ -14,6 +14,7 @@ import { leave, useLive } from '../live/useLive';
 import { fmtDateTime } from '../../lib/format';
 import MarketAdmin from './MarketAdmin';
 import DiseaseWatch from './DiseaseWatch';
+import LicenceAdmin from './LicenceAdmin';
 
 function BusinessActions({ b, onDone, onOpen, ownerPhone }) {
   const run = async (fn, ok) => {
@@ -300,12 +301,14 @@ export default function Platform() {
             { value: 'overview', label: 'Overview', icon: LayoutDashboard, count: pendingBiz.length + pendingUsers.length || undefined },
             { value: 'businesses', label: 'Businesses', icon: Building2, count: data.businesses.length },
             { value: 'accounts', label: 'Accounts', icon: Users, count: data.profiles.length },
+            { value: 'licences', label: 'Licences & updates', icon: KeyRound },
             { value: 'market', label: 'Money, AI & buyers', icon: Handshake },
             { value: 'watch', label: 'Disease watch', icon: Activity },
             { value: 'branding', label: 'Branding', icon: Palette },
             { value: 'data', label: 'Data', icon: Database },
           ]}
         />
+        {tab === 'licences' && <LicenceAdmin businesses={data.businesses} onChanged={load} />}
         {tab === 'market' && <MarketAdmin businesses={data.businesses} onChanged={load} />}
         {tab === 'watch' && <DiseaseWatch />}
         {tab === 'overview' && (

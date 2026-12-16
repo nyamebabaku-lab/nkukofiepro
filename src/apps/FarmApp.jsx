@@ -15,8 +15,9 @@ const Payroll = lazy(() => import('../modules/staff/Payroll'));
 const Settings = lazy(() => import('../modules/settings/Settings'));
 const Accounts = lazy(() => import('../modules/admin/Accounts'));
 const Credits = lazy(() => import('../modules/portal/Credits'));
+const Licence = lazy(() => import('../modules/licence/Licence'));
 
-const OWNER_ROUTES = [...STAFF_ROUTES, ['finance', 'finance', Finance], ['wallet', 'wallet', Wallet], ['payroll', 'payroll', Payroll], ['settings', 'settings', Settings], ['accounts', 'accounts', Accounts]];
+const OWNER_ROUTES = [...STAFF_ROUTES, ['finance', 'finance', Finance], ['wallet', 'wallet', Wallet], ['payroll', 'payroll', Payroll], ['settings', 'settings', Settings], ['accounts', 'accounts', Accounts], ['licence', 'licence', Licence]];
 
 function Routed() {
   return (
