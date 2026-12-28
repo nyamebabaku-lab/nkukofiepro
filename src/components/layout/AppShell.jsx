@@ -12,6 +12,7 @@ import QuickLog, { useQuickLog } from '../QuickLog';
 import Logo from './Logo';
 import { LIVE } from '../../config';
 import ControlBanners from '../ControlBanners';
+import { BioMenuItem } from '../Biometric';
 import { leave } from '../../modules/live/useLive';
 import { enterApp } from '../../lib/accounts';
 import { ChangePasswordModal } from '../../modules/live/Passwords';
@@ -300,6 +301,7 @@ export default function AppShell() {
                       {!LIVE && <Link to="/" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-cream-100 dark:text-slate-200 dark:hover:bg-white/5"><Store className="h-4 w-4" /> Open customer shop</Link>}
                       {user.readOnly && <button type="button" onClick={backToPlatform} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-cream-100 dark:text-slate-200 dark:hover:bg-white/5"><Eye className="h-4 w-4" /> Back to platform</button>}
                       {LIVE && !user.readOnly && <button type="button" onClick={() => { setMenuOpen(false); setPwOpen(true); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-cream-100 dark:text-slate-200 dark:hover:bg-white/5"><KeyRound className="h-4 w-4" /> Change password</button>}
+                      {LIVE && !user.readOnly && <BioMenuItem onDone={() => setMenuOpen(false)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-cream-100 dark:text-slate-200 dark:hover:bg-white/5" />}
                       <button type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-accent-700 hover:bg-accent-50 dark:text-accent-300 dark:hover:bg-accent-500/10"><LogOut className="h-4 w-4" /> Sign out</button>
                     </div>
                   </>

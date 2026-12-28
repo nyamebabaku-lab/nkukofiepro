@@ -9,10 +9,17 @@ import { setReadOnly } from '../data/store';
 import { toast } from './ui';
 import { fmtDate } from '../lib/format';
 import { LIVE } from '../config';
+import { isNative } from '../data/native';
+
+// The public demo shows a farm on its free trial with sample prices (nothing is charged).
+const DEMO_SETTINGS = { licence_on: true, trial_days: 30, grace_days: 7, price_monthly: 150, price_yearly: 1500, price_lifetime: 4500 };
+const demoBusiness = () => ({ id: 'demo', plan: 'trial', licence_until: new Date(Date.now() + 23 * 86400000).toISOString().slice(0, 10) });
 
 export function useLicence() {
-  const settings = useControl((s) => s.settings);
-  const business = useLive((s) => s.profile?.business);
+  const live = useControl((s) => s.settings);
+  const liveBiz = useLive((s) => s.profile?.business);
+  const settings = LIVE ? live : DEMO_SETTINGS;
+  const business = LIVE ? liveBiz : demoBusiness();
   return { ...licenceState(business, settings), business, settings };
 }
 
@@ -30,7 +37,7 @@ export function OrdersPausedNotice({ className = '' }) {
 
 export default function ControlBanners({ role }) {
   const lic = useLicence();
-  const { settings, progress, updateError } = useControl();
+  const { settings, feed, progress, updateError } = useControl();
   useEffect(() => {
     startControl();
     const h = () => toast.error('Licence ended — read-only', role === 'owner' ? 'Renew under Licence to make changes again.' : 'Ask the farm owner to renew the licence.');
@@ -41,7 +48,7 @@ export default function ControlBanners({ role }) {
     setReadOnly(LIVE && lic.state === 'locked');
   }, [lic.state]);
   if (!LIVE) return null;
-  const up = updateState(settings);
+  const up = updateState(settings, feed);
   const until = lic.business?.licence_until;
   const owner = role === 'owner';
 
@@ -82,16 +89,40 @@ function UpdateButton({ code, progress, big }) {
   const cls = big ? 'mt-6 inline-flex items-center gap-2 rounded-2xl bg-brand-700 px-6 py-3 font-bold text-white' : 'inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-bold text-white';
   return (
     <button type="button" onClick={run} disabled={progress != null} className={cls}>
-      {progress != null ? <><Loader2 className="h-4 w-4 animate-spin" /> {progress >= 0 ? `${progress}%` : 'Downloading…'}</> : <><RefreshCw className="h-4 w-4" /> Update</>}
+      {progress != null ? <><Loader2 className="h-4 w-4 animate-spin" /> {progress >= 0 ? `${progress}%` : 'Downloading…'}</> : <><RefreshCw className="h-4 w-4" /> Install now</>}
     </button>
+  );
+}
+
+/** “New version ready” sheet in every Android app, signed in or not. “Later” hides it until the app is next opened. */
+export function UpdatePrompt() {
+  const { settings, feed, progress, updateError, later } = useControl();
+  useEffect(() => startControl(), []);
+  const up = updateState(settings, feed);
+  if (!isNative() || up.state !== 'available' || later === up.code) return null;
+  return (
+    <div role="dialog" aria-label="New version ready" className="no-print fixed inset-x-3 bottom-3 z-[95] mx-auto max-w-md animate-scale-in rounded-3xl bg-white p-5 pb-safe shadow-2xl ring-1 ring-black/10 dark:bg-navy-900 dark:ring-white/10">
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-700 text-white"><Download className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-slate-900 dark:text-white">New version ready</p>
+          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{up.notes || 'Install it to get the latest improvements.'} Your records are kept.</p>
+          {updateError && <p className="mt-1 text-xs font-semibold text-red-600">{updateError}</p>}
+        </div>
+      </div>
+      <div className="mb-1 mt-4 flex items-center justify-end gap-2">
+        <button type="button" onClick={() => useControl.setState({ later: up.code })} className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-500">Later</button>
+        <UpdateButton code={up.code} progress={progress} />
+      </div>
+    </div>
   );
 }
 
 /** Blocks the whole app when the super admin requires a newer version. */
 export function UpdateRequired() {
-  const { settings, progress, updateError } = useControl();
+  const { settings, feed, progress, updateError } = useControl();
   useEffect(() => startControl(), []);
-  const up = updateState(settings);
+  const up = updateState(settings, feed);
   if (up.state !== 'required') return null;
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-cream-50 px-8 pt-safe pb-safe text-center dark:bg-navy-950">

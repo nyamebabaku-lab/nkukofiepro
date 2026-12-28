@@ -49,19 +49,20 @@ export function upcomingReminders(db, user, { leadMin = 0, vaccines = true } = {
 const hashId = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return ID_BASE + (Math.abs(h) % 1000000); };
 
 let LN = null;
+// Returned inside an object: a Capacitor plugin given back directly from an async function breaks ("LocalNotifications.then()").
 async function plugin() {
-  if (!isNative()) return null;
+  if (!isNative()) return {};
   if (!LN) {
     LN = (await import('@capacitor/local-notifications')).LocalNotifications;
     await LN.createChannel({ id: 'tasks', name: 'Farm tasks & vaccines', importance: 5, visibility: 1, vibration: true }).catch(() => {});
     LN.addListener('localNotificationActionPerformed', (e) => { const link = e.notification?.extra?.link; if (link) window.location.hash = `#${link}`; });
   }
-  return LN;
+  return { ln: LN };
 }
 
 /** Ask for permission (Android 13+ and browsers). */
 export async function askReminderPermission() {
-  const ln = await plugin();
+  const { ln } = await plugin();
   if (ln) { const r = await ln.requestPermissions(); return r.display === 'granted'; }
   if (typeof Notification === 'undefined') return false;
   if (Notification.permission === 'granted') return true;
@@ -69,7 +70,7 @@ export async function askReminderPermission() {
 }
 
 async function scheduleNative(list) {
-  const ln = await plugin();
+  const { ln } = await plugin();
   if (!ln) return false;
   const perm = await ln.checkPermissions();
   if (perm.display !== 'granted') return false;
@@ -129,7 +130,7 @@ export function useReminders(user) {
 
 /** Sends one test notification right away (to check permission and sound). */
 export async function testReminder() {
-  const ln = await plugin();
+  const { ln } = await plugin();
   const title = `${appName()} reminder test`;
   const body = 'Reminders are working on this phone.';
   if (ln) {

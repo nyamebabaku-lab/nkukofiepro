@@ -1,13 +1,15 @@
 // What the platform super admin controls on every phone (live apps):
 //   - licences: trial / monthly / yearly / lifetime; after the grace days a farm becomes read-only
-//   - app updates: when a newer build is published, phones are told and the update downloads and opens
-//     Android's installer by itself; below the minimum version the app cannot be used until updated
-// Settings are read from platform_settings now, every 30 minutes and whenever the app comes back to the front.
+//   - app updates: every new build reaches phones by itself (the build writes latest.json, see FEED).
+//     Phones are told, the update downloads and Android's installer opens; below the minimum version
+//     set by the super admin the app cannot be used until updated
+// Checked when the app opens, every 5 minutes while it is open and whenever it comes back to the front.
+// While the app is closed, AppUpdaterPlugin.java checks about every 30 minutes and shows a phone notification.
 import { create } from 'zustand';
 import { registerPlugin } from '@capacitor/core';
 import { supabase } from '../data/supabase';
 import { isNative } from '../data/native';
-import { MODE, LIVE } from '../config';
+import { MODE, LIVE, RELEASES } from '../config';
 
 export const VERSION = Number(import.meta.env.VITE_VERSION_CODE) || 0;
 // 'play' builds (Google Play .aab) never download APKs: Play's own update is used instead (store policy).
@@ -15,7 +17,10 @@ export const STORE = import.meta.env.VITE_STORE || 'direct';
 const PKG = { main: 'com.nkukofie.app', farm: 'com.nkukofie.farm', admin: 'com.nkukofie.admin' }[MODE];
 export const PLAY_URL = `https://play.google.com/store/apps/details?id=${PKG}`;
 const APK = { main: 'NkukoFiePro.apk', farm: 'NkukoFiePro-Farm.apk', admin: 'NkukoFiePro-Admin.apk' }[MODE];
-export const apkUrl = (code) => `https://github.com/nyamebabaku-lab/nkukofiepro/releases/download/android-v2.0.${code}/${APK}`;
+// Always the newest release, so a link never dies when older releases are deleted.
+export const apkUrl = `${RELEASES}${APK}`;
+/** Written by .github/workflows/android.yml once the new APKs can be downloaded: { code, notes }. */
+export const FEED = 'https://raw.githubusercontent.com/nyamebabaku-lab/nkukofiepro/updates/latest.json';
 const Updater = registerPlugin('AppUpdater');
 
 export const PLANS = {
@@ -25,7 +30,7 @@ export const PLANS = {
   lifetime: { label: 'Lifetime', per: 'once' },
 };
 
-export const useControl = create(() => ({ settings: null, progress: null, updateError: null }));
+export const useControl = create(() => ({ settings: null, feed: null, progress: null, updateError: null, later: 0 }));
 
 /** Licence state of a farm. ok | due (≤7 days) | grace (ended, still working) | locked (read-only). */
 export function licenceState(b, s, today = new Date().toISOString().slice(0, 10)) {
@@ -44,25 +49,51 @@ export function licenceState(b, s, today = new Date().toISOString().slice(0, 10)
 export const priceOf = (b, s, plan) => Number(b?.custom_prices?.[plan] ?? s?.[`price_${plan}`] ?? 0);
 
 /** Update status of this phone. */
-export function updateState(s) {
-  if (!VERSION || !s) return { state: 'none' };
-  if (s.app_min_code && VERSION < s.app_min_code) return { state: 'required', code: s.app_version_code, notes: s.app_notes };
-  if (s.app_version_code > VERSION) return { state: 'available', code: s.app_version_code, notes: s.app_notes };
-  return { state: 'none' };
+export function updateState(s, feed) {
+  if (!VERSION) return { state: 'none' };
+  const sent = s?.app_version_code || 0;
+  const built = STORE === 'play' ? 0 : feed?.code || 0; // Google Play delivers its own updates
+  const code = Math.max(sent, built);
+  const notes = (sent === code && s?.app_notes) || feed?.notes || '';
+  if (s?.app_min_code && VERSION < s.app_min_code) return { state: 'required', code, notes };
+  return code > VERSION ? { state: 'available', code, notes } : { state: 'none' };
 }
 
 export async function loadControl() {
   if (!LIVE || !supabase) return null;
+  if (VERSION && STORE !== 'play') await loadFeed();
   const { data } = await supabase.from('platform_settings').select('licence_on, grace_days, trial_days, price_monthly, price_yearly, price_lifetime, app_version_code, app_min_code, app_notes').eq('id', 1).maybeSingle();
-  if (!data) return null;
-  useControl.setState({ settings: data });
-  autoUpdate(data);
+  if (data) useControl.setState({ settings: data });
+  autoUpdate();
   return data;
 }
 
+async function loadFeed() {
+  try {
+    const r = await fetch(`${FEED}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+    const f = r.ok ? await r.json() : null;
+    if (Number(f?.code) > 0) useControl.setState({ feed: { code: Number(f.code), notes: String(f.notes || '') } });
+  } catch {
+    /* offline: try again next time */
+  }
+}
+
+/** Asked once, after signing in: update and reminder notices need Android's permission. */
+export async function askNotify() {
+  if (MODE === 'farm') return; // the farm app already asks, for task reminders (lib/reminders.js)
+  if (!isNative()) return;
+  try {
+    const LN = (await import('@capacitor/local-notifications')).LocalNotifications;
+    if ((await LN.checkPermissions()).display === 'prompt') await LN.requestPermissions();
+  } catch {
+    /* not available */
+  }
+}
+
 /** A new version was published: tell the person once, then download it and open the installer. */
-async function autoUpdate(s) {
-  const u = updateState(s);
+async function autoUpdate() {
+  const { settings, feed } = useControl.getState();
+  const u = updateState(settings, feed);
   if (u.state === 'none' || !isNative()) return;
   const key = `nkukofie-update-${u.code}`;
   let seen = null;
@@ -80,7 +111,8 @@ async function autoUpdate(s) {
   } catch {
     /* notifications not allowed */
   }
-  installUpdate(u.code).catch(() => {});
+  // Android's “install unknown apps” permission is only asked for when the person taps Install.
+  if ((await Updater.canInstall().catch(() => ({}))).allowed) installUpdate(u.code).catch(() => {});
 }
 
 /** Downloads the new APK and opens Android's installer (the person taps Update once). */
@@ -89,6 +121,7 @@ export async function installUpdate(code) {
     window.location.reload();
     return;
   }
+  if (useControl.getState().progress != null) return; // already downloading
   if (STORE === 'play') {
     window.open(PLAY_URL, '_blank');
     return;
@@ -96,12 +129,12 @@ export async function installUpdate(code) {
   const { allowed } = await Updater.canInstall();
   if (!allowed) {
     await Updater.openInstallSettings();
-    throw new Error('Allow “Install unknown apps” for Nkukɔ Fie Pro, come back, then tap Update again.');
+    throw new Error('Allow “Install unknown apps” for Nkukɔ Fie Pro, come back, then tap Install again.');
   }
   useControl.setState({ progress: 0, updateError: null });
   const sub = await Updater.addListener('progress', (p) => useControl.setState({ progress: p.percent }));
   try {
-    await Updater.install({ url: apkUrl(code) });
+    await Updater.install({ url: apkUrl, code });
   } catch (e) {
     useControl.setState({ updateError: e.message || 'Download failed' });
     throw e;
@@ -116,6 +149,6 @@ export function startControl() {
   if (!LIVE || timer) return;
   const run = () => loadControl().catch(() => {});
   run();
-  timer = setInterval(run, 30 * 60 * 1000);
+  timer = setInterval(run, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && run());
 }

@@ -11,6 +11,7 @@ import { BUYER_TYPES } from '../../lib/market';
 import { REGIONS } from '../../lib/ghana';
 import { decide, useLive } from './useLive';
 import { useBrand } from '../../lib/brand';
+import { BioSignIn } from '../../components/Biometric';
 
 // Compared directly so each build drops the other apps' forms entirely.
 const ADMIN = import.meta.env.VITE_APP === 'admin';
@@ -273,6 +274,7 @@ export default function LiveLogin() {
           ) : (
             <>
               {tabs.length > 0 && <Segmented className="mt-6 w-full [&>button]:flex-1" options={tabs} value={tab} onChange={setTab} />}
+              {tab === 'in' && <BioSignIn onSignedIn={decide} />}
               <div className={cx('mt-6')}>{tab === 'in' ? <SignInForm /> : tab === 'biz' ? <BusinessForm /> : tab === 'market' ? <MarketForm /> : <JoinForm />}</div>
               <LegalLinks className="mt-6 text-center text-slate-500" prefix={tab === 'in' ? '' : 'By creating an account you agree to the '} />
             </>

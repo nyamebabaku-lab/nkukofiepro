@@ -6,6 +6,7 @@ import { ChangePasswordModal } from '../live/Passwords';
 import { useDB } from '../../data/store';
 import { useCurrentCustomer, notificationsFor } from '../../data/selectors';
 import { Button, Card, CardHeader, Badge, FormModal, toast } from '../../components/ui';
+import { BioMenuItem } from '../../components/Biometric';
 import PayModal from '../../components/PayModal';
 import { NotificationList } from '../notifications/Notifications';
 import { customerAccount, payDebts, ORDER_STATUS } from '../../lib/orders';
@@ -31,7 +32,7 @@ export default function Account() {
           <h1 className="font-display text-4xl font-semibold text-brand-900 dark:text-white">Hello, {c.name.split(' ')[0]}</h1>
           <p className="text-sm text-slate-500">{c.phone} · {c.location}</p>
         </div>
-        <div className="flex flex-wrap gap-2"><Button variant="secondary" icon={Pencil} onClick={() => setEdit(true)}>Edit profile</Button>{LIVE && <Button variant="secondary" icon={KeyRound} onClick={() => setPw(true)}>Change password</Button>}<Link to="/shop"><Button icon={ShoppingBag}>Shop</Button></Link></div>
+        <div className="flex flex-wrap gap-2"><Button variant="secondary" icon={Pencil} onClick={() => setEdit(true)}>Edit profile</Button>{LIVE && <Button variant="secondary" icon={KeyRound} onClick={() => setPw(true)}>Change password</Button>}{LIVE && <BioMenuItem className="inline-flex h-11 items-center gap-2 rounded-xl border border-cream-300 bg-white px-4 text-sm font-semibold dark:border-white/10 dark:bg-white/5" />}<Link to="/shop"><Button icon={ShoppingBag}>Shop</Button></Link></div>
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">

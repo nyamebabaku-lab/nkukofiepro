@@ -24,7 +24,7 @@ function watchMe(profile) {
 export async function decide(profile) {
   if (!profile) return set({ phase: 'out', profile: null });
   if (profile.missing) {
-    await signOut();
+    await signOut({ forget: true });
     return set({ phase: 'out', profile: null, notice: 'Your sign-up was not finished. Please create your account again.' });
   }
   set({ profile });
@@ -75,9 +75,9 @@ export async function boot() {
   });
 }
 
-export async function leave(notice) {
+export async function leave(notice, opts) {
   if (watch) supabase.removeChannel(watch);
   watch = null;
-  await signOut();
+  await signOut(opts);
   set({ phase: 'out', profile: null, notice: notice || null });
 }

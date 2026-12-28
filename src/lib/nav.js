@@ -47,7 +47,7 @@ export const NAV = [
   { group: 'Insights', items: [
     { key: 'reports', label: 'Reports', path: '/app/reports', icon: BarChart3 },
     { key: 'bin', label: 'Recycle bin & history', path: '/app/bin', icon: Trash2 },
-    ...(MODE === 'farm' ? [{ key: 'licence', label: 'Licence', path: '/app/licence', icon: KeyRound }] : []),
+    ...(MODE === 'farm' || MODE === 'demo' ? [{ key: 'licence', label: 'Licence', path: '/app/licence', icon: KeyRound }] : []),
     { key: 'settings', label: 'Settings', path: '/app/settings', icon: Settings },
   ] },
 ];

@@ -47,6 +47,7 @@ const Notifications = lazy(() => import('../modules/notifications/Notifications'
 const Guide = lazy(() => import('../modules/guide/Guide'));
 const FarmMarket = lazy(() => import('../modules/market/FarmMarket'));
 const RecycleBin = lazy(() => import('../modules/bin/RecycleBin'));
+const Licence = lazy(() => import('../modules/licence/Licence'));
 
 function Loading() {
   return (
@@ -106,7 +107,7 @@ export default function DemoApp() {
               ['hatchery', 'hatchery', Hatchery], ['inventory', 'inventory', Inventory], ['orders', 'orders', Orders], ['orders/:id', 'orders', OrderDetail], ['pos', 'pos', POS],
               ['pickups', 'pickups', Pickups], ['customers', 'customers', Customers], ['customers/:id', 'customers', CustomerDetail], ['products', 'products', Products],
               ['finance', 'finance', Finance], ['wallet', 'wallet', Wallet], ['payroll', 'payroll', Payroll], ['staff', 'staff', Staff], ['tasks', 'tasks', Tasks],
-              ['attendance', 'attendance', Attendance], ['maintenance', 'maintenance', Maintenance], ['reports', 'reports', Reports], ['settings', 'settings', Settings], ['notifications', 'notifications', Notifications], ['guide', 'guide', Guide], ['market', 'market', FarmMarket], ['bin', 'bin', RecycleBin],
+              ['attendance', 'attendance', Attendance], ['maintenance', 'maintenance', Maintenance], ['reports', 'reports', Reports], ['settings', 'settings', Settings], ['notifications', 'notifications', Notifications], ['guide', 'guide', Guide], ['market', 'market', FarmMarket], ['bin', 'bin', RecycleBin], ['licence', 'licence', Licence],
             ].map(([path, k, El]) => (
               <Route key={path} path={path} element={<Suspense fallback={<Loading />}>{page(k, El)}</Suspense>} />
             ))}

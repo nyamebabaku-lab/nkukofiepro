@@ -3,6 +3,8 @@ name: Build Android apps
 on:
   push:
     branches: [main]
+    # Every build goes to all phones by itself, so only build when something in the apps changed.
+    paths-ignore: ['scripts/**', 'supabase/**', '**.md']
   workflow_dispatch:
 
 permissions:
@@ -68,3 +70,22 @@ jobs:
             --title "Nkukɔ Fie Pro Android 2.0.${{ github.run_number }}" \
             --notes "NkukoFiePro.apk — customers. NkukoFiePro-Farm.apk — farm owners, managers and workers. NkukoFiePro-Admin.apk — platform super admin. Allow 'Install unknown apps' when asked. The .aab files are for the Google Play Store." \
             --latest
+
+      # Phones read this small file to learn about the new version (src/lib/control.js, AppUpdaterPlugin.java).
+      - name: Tell the phones
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -n --argjson code ${{ github.run_number }} --rawfile notes release-notes.txt '{code: $code, notes: ($notes | rtrimstr("\n"))}' > $RUNNER_TEMP/latest.json
+          cd $RUNNER_TEMP && rm -rf feed && mkdir feed && cd feed && git init -q -b updates
+          cp ../latest.json . && git add latest.json
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "2.0.${{ github.run_number }}"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" updates
+
+      - name: Keep only the current release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 50 --json tagName --jq '.[].tagName' | grep '^android-v2\.0\.' | grep -vx "android-v2.0.${{ github.run_number }}" \
+            | while read -r T; do gh release delete "$T" --yes --cleanup-tag; done || true

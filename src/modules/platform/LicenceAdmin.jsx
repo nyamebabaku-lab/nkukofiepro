@@ -74,11 +74,11 @@ export default function LicenceAdmin({ businesses, onChanged }) {
           </div>
         </Card>
         <Card>
-          <CardHeader title="App updates" subtitle="Tell every phone about a new version — it downloads and asks to install by itself" icon={Rocket} />
+          <CardHeader title="App updates" subtitle="New versions reach every phone by themselves. Here you can make one compulsory." icon={Rocket} />
           <div className="space-y-4 p-5 text-sm">
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-xl bg-cream-100 p-3 dark:bg-white/5"><p className="text-xs text-slate-500">Newest build</p><p className="text-lg font-extrabold">{latest ? `2.0.${latest}` : '…'}</p></div>
-              <div className="rounded-xl bg-cream-100 p-3 dark:bg-white/5"><p className="text-xs text-slate-500">Sent to phones</p><p className="text-lg font-extrabold">{s.app_version_code ? `2.0.${s.app_version_code}` : '—'}</p></div>
+              <div className="rounded-xl bg-cream-100 p-3 dark:bg-white/5"><p className="text-xs text-slate-500">Sent by hand</p><p className="text-lg font-extrabold">{s.app_version_code ? `2.0.${s.app_version_code}` : '—'}</p></div>
               <div className="rounded-xl bg-cream-100 p-3 dark:bg-white/5"><p className="text-xs text-slate-500">Required from</p><p className="text-lg font-extrabold">{s.app_min_code ? `2.0.${s.app_min_code}` : '—'}</p></div>
             </div>
             <Field label="What's new (shown on phones)"><Input value={s.app_notes || ''} onChange={(e) => set('app_notes', e.target.value)} placeholder="e.g. Recycle bin, licence renewals and faster sync" /></Field>
@@ -87,7 +87,7 @@ export default function LicenceAdmin({ businesses, onChanged }) {
               <Button variant="secondary" disabled={!latest} onClick={() => publish(true)}>Send & require it</Button>
               {s.app_min_code > 0 && <Button variant="ghost" onClick={() => save({ app_min_code: 0 })}>Stop requiring</Button>}
             </div>
-            <p className="text-xs text-slate-500">Phones on 2.0.20 or older need the new APK installed by hand once; after that updates install from inside the app.</p>
+            <p className="text-xs text-slate-500">Phones on 2.0.25 or newer get updates automatically. Phones on 2.0.21–2.0.24 need you to press Send update once. Phones on 2.0.20 or older need the new APK installed by hand once.</p>
           </div>
         </Card>
       </div>

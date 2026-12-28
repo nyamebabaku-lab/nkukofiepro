@@ -9,6 +9,7 @@ import { callFn } from '../../lib/edge';
 import { openCheckout, watchPayment } from '../../lib/paystack';
 import { refresh } from '../live/useLive';
 import { supabase } from '../../data/supabase';
+import { LIVE } from '../../config';
 import { money, fmtDate, fmtDateTime } from '../../lib/format';
 
 const STATE = { ok: ['Active', 'green'], due: ['Ending soon', 'gold'], grace: ['Ended — grace days', 'red'], locked: ['Ended — read-only', 'red'] };
@@ -19,7 +20,7 @@ export default function Licence() {
   const [paying, setPaying] = useState(null);
   const [history, setHistory] = useState([]);
   const load = useCallback(async () => {
-    if (!b?.id) return;
+    if (!b?.id || !LIVE) return;
     const { data } = await supabase.from('licence_payments').select('*').eq('business_id', b.id).order('at', { ascending: false }).limit(50);
     setHistory(data || []);
   }, [b?.id]);
@@ -28,6 +29,7 @@ export default function Licence() {
   }, [load]);
 
   const pay = async (plan) => {
+    if (!LIVE) return toast.info('Demo', `In the real app this opens Paystack to pay the ${PLANS[plan].label.toLowerCase()} licence by MoMo or card.`);
     setPaying(plan);
     try {
       const r = await callFn('pay', { action: 'licence', plan });

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Palette, ImagePlus, RotateCcw, Save, MessageSquare, Loader2, KeyRound, Building2, Users, Hourglass, Database, Eye, CheckCircle2, PauseCircle, PlayCircle, Power, Trash2, FlaskConical, LogOut, Moon, Sun, ShieldCheck, LayoutDashboard, AlertTriangle, Handshake, Activity } from 'lucide-react';
 import { useSession } from '../../data/store';
 import { Button, Card, CardHeader, Badge, Tabs, DataTable, Avatar, StatCard, Modal, Field, Input, EmptyState, Toaster, confirmDialog, toast, cx } from '../../components/ui';
+import { BioMenuItem } from '../../components/Biometric';
 import Logo, { BrandMark } from '../../components/layout/Logo';
 import { logoFromFile, setPlatformBrand, splitName, appName, smsPrefix } from '../../lib/brand';
 import { DEFAULT_APP_NAME } from '../../config';
@@ -286,6 +287,7 @@ export default function Platform() {
             <button type="button" onClick={toggleDark} className="rounded-xl p-2 text-brand-100 hover:bg-white/10" aria-label="Dark mode">{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</button>
             <span className="hidden px-2 text-sm sm:block">{profile?.full_name}</span>
             <button type="button" onClick={() => setPw(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-brand-100 hover:bg-white/10"><KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Password</span></button>
+            <BioMenuItem compact className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-brand-100 hover:bg-white/10" />
             <button type="button" onClick={() => leave()} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-brand-100 hover:bg-white/10"><LogOut className="h-4 w-4" /> Sign out</button>
           </div>
         </div>

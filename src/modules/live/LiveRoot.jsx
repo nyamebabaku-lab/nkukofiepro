@@ -5,12 +5,18 @@ import { boot, useLive } from './useLive';
 import LiveLogin from './LiveLogin';
 import { MustChangePassword } from './Passwords';
 import StatusScreen, { Splash } from './StatusScreen';
-import { UpdateRequired } from '../../components/ControlBanners';
+import { UpdateRequired, UpdatePrompt } from '../../components/ControlBanners';
+import { BioLock, BioOffer } from '../../components/Biometric';
+import { askNotify } from '../../lib/control';
 
 let booted = false;
 
 export default function LiveRoot({ children }) {
   const phase = useLive((s) => s.phase);
+  const profile = useLive((s) => s.profile);
+  useEffect(() => {
+    if (phase === 'in') askNotify();
+  }, [phase]);
   useEffect(() => {
     if (!booted) {
       booted = true;
@@ -23,12 +29,18 @@ export default function LiveRoot({ children }) {
   let body;
   if (phase === 'boot' || phase === 'loading') body = <Splash />;
   else if (phase === 'out') body = <LiveLogin />;
-  else if (phase === 'in') body = children;
+  else if (phase === 'in') body = (
+    <BioLock userId={profile?.user_id}>
+      {children}
+      {profile && <BioOffer user={{ id: profile.user_id, name: profile.full_name, phone: profile.phone }} />}
+    </BioLock>
+  );
   else if (phase === 'changePassword') body = <MustChangePassword />;
   else body = <StatusScreen />;
   return (
     <>
       {body}
+      <UpdatePrompt />
       <UpdateRequired />
       {phase !== 'in' && <Toaster />}
     </>

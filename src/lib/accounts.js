@@ -3,6 +3,8 @@
 import { supabase, normPhone, phoneEmail, errorText } from '../data/supabase';
 import { useDB, useSession } from '../data/store';
 import { startSync, stopSync } from '../data/sync';
+import { storeKey } from '../config';
+import { askBiometric, bioOnFor, markUnlocked, setParkedToken, turnOffBio, useBio } from './biometric';
 
 export const STATUS = {
   pending: { label: 'Waiting for approval', tone: 'amber' },
@@ -51,6 +53,7 @@ export async function fetchProfile() {
 
 export async function signIn(phone, password) {
   await authFor(checkPhone(phone), password, false);
+  markUnlocked(); // the password was just typed: no fingerprint needed on top
   return fetchProfile();
 }
 
@@ -122,15 +125,64 @@ export async function enterApp(profile, { viewBusinessId } = {}) {
   await startSync(profile.business_id, { role: profile.role });
 }
 
-export async function signOut() {
+export async function signOut({ forget = false } = {}) {
   stopSync();
   try {
-    await supabase.auth.signOut();
+    if (forget || !(await parkSession())) await supabase.auth.signOut();
   } catch {
-    /* offline: the local session is cleared anyway */
+    /* offline: the local session is cleared below */
   }
+  localStorage.removeItem(AUTH_KEY); // with no internet, signOut leaves the session behind
   useSession.getState().logout();
   useDB.getState().loadBusiness({});
+}
+
+// ---------- fingerprint sign-in (Android apps) ----------
+const AUTH_KEY = storeKey('nkukofie-auth');
+
+/** Sign-out with fingerprint sign-in on: the session is put aside on this phone instead of being ended. */
+async function parkSession() {
+  await supabase.auth.stopAutoRefresh();
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session || !bioOnFor(data.session.user.id)) return false;
+    setParkedToken(data.session.refresh_token);
+    localStorage.removeItem(AUTH_KEY);
+    await supabase.realtime.setAuth();
+    return true;
+  } finally {
+    await supabase.auth.startAutoRefresh();
+  }
+}
+
+/** Brings the put-aside session back. The server still decides whether the account may enter. */
+export async function bioSignIn() {
+  await askBiometric('Sign in to Nkukɔ Fie Pro');
+  const token = useBio.getState().account?.refreshToken;
+  if (token) {
+    const { error } = await supabase.auth.refreshSession({ refresh_token: token });
+    if (error) {
+      if (error.name === 'AuthRetryableFetchError') throw new Error('No internet connection. Try again.');
+      turnOffBio();
+      throw new Error('Your saved sign-in has ended. Sign in with your password, then turn fingerprint on again.');
+    }
+    setParkedToken(null);
+  }
+  const profile = await fetchProfile();
+  if (!profile) {
+    turnOffBio();
+    throw new Error('Sign in with your password, then turn fingerprint on again.');
+  }
+  markUnlocked();
+  return profile;
+}
+
+/** Removes the account from this phone and ends its session. */
+export async function forgetBio() {
+  const token = useBio.getState().account?.refreshToken;
+  turnOffBio();
+  if (token) await supabase.auth.refreshSession({ refresh_token: token }).catch(() => {});
+  await signOut({ forget: true });
 }
 
 // ---------- approvals & status (owner for their people, super admin for everyone) ----------
